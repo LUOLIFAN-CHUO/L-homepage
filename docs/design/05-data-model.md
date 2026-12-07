@@ -108,7 +108,7 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 
 ### T-03 公開基準
 
-内容を管理するための新しいデータベースではなく、CMD-04 が成功した公開から作る小さな JSON の記録。`.local/published-baseline.json` はローカル・CI が検査時に読むコピーであり、現行の成功版に対応すると実行環境が確認したものだけを使う。型と検査はここ、取得先、認証、同期、公開後の保存と復元は 06-infrastructure.md の契約に結び付ける。
+CMD-04 が成功した公開から作る小さな JSON の記録。`.local/published-baseline.json` はローカル・CI が検査時に読むコピーであり、現行の成功版に対応すると確認したものだけを使う。取得先、認証、同期、公開後の保存と復元は [実行環境設計書 §4](./06-infrastructure.md#4-公開基準-t-03) に従う。
 
 | 欄 | 型 | 必須・null | 制約・意味 | 由来 |
 |----|----|-----------|------------|------|
@@ -137,7 +137,7 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 ```json
 {
   "schemaVersion": 1,
-  "siteKey": "l-homepage",
+  "siteKey": "example/L-homepage:pages-project-id",
   "state": "initial",
   "deploymentId": null,
   "sourceCommit": null,
