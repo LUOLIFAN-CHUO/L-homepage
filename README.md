@@ -41,7 +41,9 @@ Cloudflare Pages に本番ブランチ `main` の Direct Upload プロジェク�
 | Environment variable | `CF_PAGES_PROJECT_ID` | Pages API が返すプロジェクト ID |
 | Environment variable | `CF_PAGES_HOSTNAME` | Pages API の `subdomain`。ホスト名のみ |
 | Environment secret | `CF_PAGES_READ_TOKEN` | 対象アカウントの Cloudflare Pages Read 権限 |
-| Environment secret | `CLOUDFLARE_API_TOKEN` | 対象アカウントの Cloudflare Pages Edit 権限 |
+| Environment secret | `CF_PAGES_DEPLOY_TOKEN` | 対象アカウントの Cloudflare Pages Edit 権限 |
+
+Cloudflare 側のトークン名は読み取り用を `l-ibrary-read`、公開用を `l-ibrary-deploy` とします。公開ステップで `CF_PAGES_DEPLOY_TOKEN` を Wrangler の `CLOUDFLARE_API_TOKEN` に渡します。
 
 本機の `.local/deployment.env` には同じ四つの変数と `CF_PAGES_READ_TOKEN` だけを設定します。環境変数の設定を直接使うこともできます。
 

@@ -45,7 +45,7 @@ flowchart LR
 |---|---|---|---|
 | `CLOUDFLARE_ACCOUNT_ID`、`CF_PAGES_PROJECT_NAME`、`CF_PAGES_PROJECT_ID`、`CF_PAGES_HOSTNAME` | リポジトリの公開先設定。作成時に確認した対象を記録 | プロジェクトの取得・照合。サイトのキーは `{GitHub のリポジトリ完全名}:{Pages のプロジェクト ID}` | N-06 / N-10 |
 | `CF_PAGES_READ_TOKEN` | 本機の非追跡設定からプロセスへ渡す。本番 CI では GitHub Environment の secret。対象アカウントの Pages Read 権限 | プロジェクト、デプロイ履歴、現行版の読み取り | N-06 / N-10 |
-| `CLOUDFLARE_API_TOKEN` | GitHub の本番 Environment の secret。対象アカウントの Pages Edit 権限。公開ステップだけへ渡す | Wrangler による `dist/` の公開 | N-06 |
+| `CF_PAGES_DEPLOY_TOKEN` | GitHub の本番 Environment の secret。対象アカウントの Pages Edit 権限。公開ステップが Wrangler の `CLOUDFLARE_API_TOKEN` として受け取る | Wrangler による `dist/` の公開 | N-06 |
 | `GITHUB_TOKEN` | GitHub Actions が提供するジョブ用トークン。contents と actions の read 権限 | 対象コミット、履歴、公開直前の `main` と過去の公開ジョブのステップを取得 | N-06 / N-10 |
 
 本番 Environment は `main` のみを対象とし、fork・PR・他ブランチから公開用 secret を参照できないようにする。公開権限を持つ運営者は U-02 のみ。トークンは引数、生成物、ソース、ログに書かず、失効時は同じ権限の値を交換する。
