@@ -1,0 +1,19 @@
+---
+import MarkedName from "./MarkedName.astro";
+import { copy } from "../site/copy.ts";
+import type { Language, Project } from "../content/model.ts";
+
+const { project, language, elementId } = Astro.props as {
+  project: Project; language: Language; elementId: string;
+};
+const { name, tagline } = project.locales[language];
+---
+<li>
+  <a class="item-row" href={project.urls[language]} data-id={elementId} data-f="F-03"
+     data-slug={project.slug} data-suffix={name.startsWith("L-") ? name.slice(2) : undefined}>
+    <span class="item-name"><MarkedName name={name} /></span>
+    <span class="kind-tag">{copy[language].project}</span>
+    <span class="item-tagline">{tagline}</span>
+    <span class="item-arrow" aria-hidden="true">→</span>
+  </a>
+</li>

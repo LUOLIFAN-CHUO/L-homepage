@@ -195,4 +195,4 @@ journey
 | データストア: 種類 / エンジン | データベースなし。三語同ファイルの Markdown と画像を項目ごとのフォルダに置き、紹介は 1 ファイル。正は Git 管理の内容。公開成功の比較基準は自動生成 JSON で、公開コンテンツと分離 | データモデルで決定（05-data-model.md、ADR-011）。ファイル保存の前提は ADR-006 | L4 データモデル |
 | 境界の方式 / バックエンドの言語 | CLI（npm scripts）で検査・生成・本機プレビューを行う。main への push 後に自動検査・生成・公開する。サーバー側のアプリケーションを持たず、検査と手続きは TypeScript | コマンド体系で決定（04-commands.md、ADR-010）。技術の前提は ADR-006 | L3 コマンド体系 |
 | 実行場所 | 本機で検査・プレビューし、公開 GitHub リポジトリの GitHub Actions で検査・生成する。Cloudflare Pages の無料プランで静的配信し、初回は割当の `pages.dev` を使う | インフラ・実行環境で決定（06-infrastructure.md、ADR-012） | L4 インフラ・実行環境 |
-| 選定した版（土台作成後に追記） | — （土台作成後に追記） | 土台作成時に選定 | — （正はロックファイル） |
+| 選定した版 | Node.js 26.14.0、npm 11.21.3、Astro 7.4.14、Astro React 統合 7.1.9、React 19.3.1、TypeScript 6.0.3、Tailwind CSS 4.3.5、Wrangler 4.171.1 | 土台作成時に選定（ADR-013） | 実装、CI（正は `.nvmrc`、`package.json` と `package-lock.json`） |

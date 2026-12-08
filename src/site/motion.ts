@@ -1,0 +1,93 @@
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+const contact = document.querySelector<HTMLDetailsElement>("details.contact");
+const summary = contact?.querySelector("summary");
+if (contact && summary) {
+  const reflect = () => summary.setAttribute("aria-expanded", String(contact.open));
+  contact.addEventListener("toggle", reflect);
+  reflect();
+  const closeOutside = (event: Event) => {
+    if (contact.open && event.target instanceof Node && !contact.contains(event.target)) contact.open = false;
+  };
+  document.addEventListener("pointerdown", closeOutside);
+  document.addEventListener("focusin", closeOutside);
+  document.addEventListener("keydown", (event) => {
+    if (contact.open && event.key === "Escape") {
+      contact.open = false;
+      summary.focus();
+    }
+  });
+}
+
+if (!reduced.matches) {
+  let enter = true;
+  try {
+    enter = !sessionStorage.getItem("l-library-visited");
+    sessionStorage.setItem("l-library-visited", "1");
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    enter ||= navigation?.type === "reload";
+  } catch {
+    // Animation can run without storage.
+  }
+  if (enter) {
+    document.body.classList.add("is-entering");
+    if (document.documentElement.dataset.screen !== "S-01") {
+      document.querySelectorAll<HTMLElement>(".rise").forEach((element, index) => element.style.setProperty("--i", String(index)));
+    }
+    window.setTimeout(() => document.body.classList.remove("is-entering"), 900);
+  }
+}
+
+const slot = document.querySelector<HTMLElement>("#slot");
+if (slot) {
+  let animation: Animation | undefined;
+  const setSlot = (value: string) => {
+    if (slot.textContent === value) return;
+    slot.textContent = value;
+    animation?.cancel();
+    if (!reduced.matches) {
+      animation = slot.animate([{ opacity: 0, translate: "0 .14em" }, { opacity: 1, translate: "0 0" }],
+        { duration: 229, easing: "cubic-bezier(.23, 1, .32, 1)" });
+    }
+  };
+  for (const row of document.querySelectorAll<HTMLAnchorElement>(".entry-latest .item-row[data-suffix]")) {
+    const show = () => setSlot(row.dataset.suffix || "ibrary");
+    row.addEventListener("mouseenter", show);
+    row.addEventListener("focus", show);
+    row.addEventListener("mouseleave", () => { if (document.activeElement !== row) setSlot("ibrary"); });
+    row.addEventListener("blur", () => { if (!row.matches(":hover")) setSlot("ibrary"); });
+  }
+}
+
+const nav = document.querySelector<HTMLElement>(".nav-list");
+const indicator = nav?.querySelector<HTMLElement>(".nav-indicator");
+if (nav && indicator) {
+  const current = nav.querySelector<HTMLElement>('[aria-current="page"]');
+  const position = (link: HTMLElement) => {
+    indicator.style.setProperty("--x", `${link.getBoundingClientRect().left - nav.getBoundingClientRect().left}px`);
+    indicator.style.setProperty("--w", `${link.offsetWidth}px`);
+    indicator.classList.add("is-on");
+  };
+  if (current) {
+    const observer = new ResizeObserver(() => position(current));
+    observer.observe(nav);
+  }
+  nav.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest<HTMLElement>(".nav-link") : null;
+    if (link) position(link);
+  });
+}
+
+window.addEventListener("pageswap", (event) => {
+  const swap = event as PageSwapEvent;
+  if (!swap.viewTransition) return;
+  const next = swap.activation?.entry?.url;
+  if (!next) return;
+  const nextPath = new URL(next).pathname;
+  const row = [...document.querySelectorAll<HTMLAnchorElement>(".item-row")]
+    .find((link) => link.pathname === nextPath);
+  const heading = row?.querySelector<HTMLElement>(".item-name");
+  if (heading) {
+    heading.style.viewTransitionName = "vt-item-title";
+    void swap.viewTransition.finished.finally(() => heading.style.removeProperty("view-transition-name")).catch(() => {});
+  }
+});

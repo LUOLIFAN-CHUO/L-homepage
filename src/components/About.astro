@@ -1,0 +1,45 @@
+---
+import { pagePath, type Language, type Profile } from "../content/model.ts";
+import { contactLinks, copy, externalTarget, shownUrl } from "../site/copy.ts";
+
+const { profile, language } = Astro.props as { profile: Profile; language: Language };
+const text = copy[language];
+const links = [...contactLinks(profile.links, language), ...profile.links.platforms];
+const resume = profile.links.resume;
+---
+<section class="screen is-active" id="S-04" data-f="F-06">
+  <div class="container page">
+    <div class="about-head rise">
+      <h1 class="page-title" data-id="S-04.E-01">{profile.displayName}</h1>
+      <p class="about-role" data-id="S-04.E-02">{profile.locales[language].role}</p>
+    </div>
+    <div class="about-grid rise">
+      <div class="about-block">
+        <h2 class="section-label" data-id="S-04.E-03">{text.skills}</h2>
+        <div><ul class="chip-list" data-id="S-04.E-04">{profile.skills.map((skill) => <li class="tech-chip">{skill}</li>)}</ul></div>
+      </div>
+      <div class="about-block">
+        <h2 class="section-label" data-id="S-04.E-05">{text.links}</h2>
+        <div>
+          <ul class="ext-list" data-id="S-04.E-06" data-f="F-06">
+            {links.map((link, index) => (
+              <li>
+                <a class="ext-row" data-id={`S-04.E-06.${index + 1}`} data-f="F-06" href={link.url} {...externalTarget(link.url)}>
+                  <span class="ext-label">{link.label}</span>
+                  <span class="ext-url">{shownUrl(link.url)}</span>
+                  <span class="ext-arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div class="about-actions">
+            {resume && <a class="btn-primary" data-id="S-04.E-07" data-f="F-06" href={resume} {...externalTarget(resume)}>
+              <span>{text.resume}</span><span class="arrow" aria-hidden="true">↗</span>
+            </a>}
+            <a class="text-link" data-id="S-04.E-08" data-f="F-02" href={pagePath(language, "/library/")}>{text.browse}</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

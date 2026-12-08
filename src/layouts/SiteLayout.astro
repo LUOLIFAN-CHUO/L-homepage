@@ -1,0 +1,68 @@
+---
+import "../styles/global.css";
+import ContactMenu from "../components/ContactMenu.tsx";
+import LanguageSwitch from "../components/LanguageSwitch.tsx";
+import { languageTags, pagePath, type Language, type Profile } from "../content/model.ts";
+import { contactLinks, copy } from "../site/copy.ts";
+
+interface Props {
+  language: Language;
+  path: string;
+  screen: "S-01" | "S-02" | "S-03" | "S-04";
+  title: string;
+  description: string;
+  profile: Profile;
+}
+const { language, path, screen, title, description, profile } = Astro.props;
+const text = copy[language];
+const navigation = [
+  { path: "/", screen: "S-01", label: text.home, id: "C.E-10", feature: "F-01" },
+  { path: "/library/", screen: "S-02", label: text.library, id: "C.E-03", feature: "F-02" },
+  { path: "/about/", screen: "S-04", label: text.about, id: "C.E-04", feature: "F-06" },
+];
+---
+<!doctype html>
+<html lang={languageTags[language]} data-screen={screen}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <link rel="preload" href="/fonts/shippori-mincho-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+    {screen === "S-01" && <link rel="preload" href="/fonts/shippori-mincho-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin="anonymous" />}
+    <link rel="stylesheet" href="/fonts.css" />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main" data-id="C.E-00">{text.skip}</a>
+    <header class="site-header" data-id="C.E-01">
+      <div class="container">
+        <ContactMenu label={text.contact} links={contactLinks(profile.links, language)} />
+        <nav class="site-nav" aria-label={text.navigation}>
+          <ul class="nav-list">
+            {navigation.map((entry) => (
+              <li>
+                <a class="nav-link" data-id={entry.id} data-f={entry.feature} href={pagePath(language, entry.path)}
+                   aria-current={entry.screen === screen || entry.screen === "S-02" && screen === "S-03" ? "page" : undefined}>
+                  {entry.label}
+                </a>
+              </li>
+            ))}
+            <li class="nav-indicator" id="nav-indicator" data-id="C.E-04a" aria-hidden="true"></li>
+          </ul>
+          <LanguageSwitch language={language} path={path} label={text.language} />
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1"><slot /></main>
+    <footer class="site-footer" data-id="C.E-06">
+      <div class="container">
+        <span data-id="C.E-07">© 2026 {profile.displayName}</span>
+        <span data-id="C.E-08">L-ibrary</span>
+      </div>
+    </footer>
+    <script>
+      import "../site/motion.ts";
+    </script>
+  </body>
+</html>

@@ -1,1 +1,8 @@
 docs/design/.drafts/
+node_modules/
+.astro/
+dist/
+.local/
+.env
+.env.*
+.wrangler/

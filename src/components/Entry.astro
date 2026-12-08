@@ -1,0 +1,44 @@
+---
+import EntryArt from "./EntryArt.astro";
+import ItemRow from "./ItemRow.astro";
+import { pagePath, sortedProjects, type Language, type SiteContent } from "../content/model.ts";
+import { copy } from "../site/copy.ts";
+
+const { content, language } = Astro.props as { content: SiteContent; language: Language };
+const { profile } = content;
+const text = copy[language];
+const latest = sortedProjects(content.projects, language).slice(0, 3);
+---
+<section class="screen is-active" id="S-01" data-f="F-01">
+  <div class="entry">
+    <div class="entry-stage">
+      <div class="entry-art" data-id="S-01.E-11" aria-hidden="true"><EntryArt /></div>
+      <div class="container entry-hero">
+        <div class="mark-line rise" data-id="S-01.E-01" aria-hidden="true">
+          <span class="mark-giant">L-</span><span class="mark-word"><span class="mark-slot" id="slot">ibrary</span></span>
+        </div>
+        <div class="entry-id rise">
+          <div class="entry-who">
+            <h1 class="entry-name" data-id="S-01.E-02">{profile.displayName}</h1>
+            <p class="entry-role" data-id="S-01.E-03">{profile.locales[language].role}</p>
+          </div>
+          <p class="entry-desc" data-id="S-01.E-04">{text.entry}</p>
+          <div class="entry-actions">
+            <a class="btn-primary" data-id="S-01.E-05" data-f="F-02" href={pagePath(language, "/library/")}>
+              <span>{text.browse}</span><span class="arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="text-link" data-id="S-01.E-06" data-f="F-06" href={pagePath(language, "/about/")}>{text.readAbout}</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    {latest.length > 0 && (
+      <div class="container entry-latest rise" data-id="S-01.E-07">
+        <div class="section-head"><h2 class="section-label" data-id="S-01.E-08">{text.latest}</h2></div>
+        <ul class="item-list" data-id="S-01.E-09" data-f="F-01">
+          {latest.map((project, index) => <ItemRow project={project} language={language} elementId={`S-01.E-09.${index + 1}`} />)}
+        </ul>
+      </div>
+    )}
+  </div>
+</section>

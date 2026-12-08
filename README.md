@@ -1,0 +1,48 @@
+# L-ibrary
+
+LUO Lifan の個人サイト。日本語・英語・中国語で、作ったプロジェクトと得意な技術を紹介します。
+
+- [サイト](https://l-ibrary.pages.dev/)
+- [実装仕様](SPEC.md)
+- [設計・検証の索引](docs/design/README.md)
+
+## 本機で確認する
+
+```sh
+nvm use
+npm ci
+npm run test:unit
+npm run test:integration
+```
+
+公開用の内容を変更したときは、下記の公開先設定を用意してから確認します。
+
+```sh
+npm run content:check
+npm run preview
+```
+
+プレビューは `http://127.0.0.1:4321/` です。ポートを変えるときは `npm run preview -- --port 4322` を使います。編集後は Ctrl+C で終了してから再実行します。
+
+## 内容を変更する
+
+- プロジェクトは [テンプレート](templates/project.md) から `src/content/projects/<slug>/index.md` を作り、同じフォルダにスクリーンショットを置きます。
+- 紹介は [profile.md](src/content/profile.md) を編集します。三語の内容をそろえ、外部リンクと画像を確認します。
+- 公開後は、プロジェクトの slug、保存先、三語の URL を保ちます。
+
+## 公開先を設定する
+
+Cloudflare Pages に本番ブランチ `main` の Direct Upload プロジェクトを作ります。GitHub の `production` Environment を `main` 専用にし、次の変数と secret を設定します。
+
+| 種別 | 名前 | 用途 |
+|---|---|---|
+| Environment variable | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare アカウント ID |
+| Environment variable | `CF_PAGES_PROJECT_NAME` | Pages のプロジェクト名 |
+| Environment variable | `CF_PAGES_PROJECT_ID` | Pages API が返すプロジェクト ID |
+| Environment variable | `CF_PAGES_HOSTNAME` | Pages API の `subdomain`。ホスト名のみ |
+| Environment secret | `CF_PAGES_READ_TOKEN` | 対象アカウントの Cloudflare Pages Read 権限 |
+| Environment secret | `CLOUDFLARE_API_TOKEN` | 対象アカウントの Cloudflare Pages Edit 権限 |
+
+本機の `.local/deployment.env` には同じ四つの変数と `CF_PAGES_READ_TOKEN` だけを設定します。環境変数の設定を直接使うこともできます。
+
+内容を確認して `main` に push すると、[GitHub Actions](https://github.com/LUOLIFAN-CHUO/L-homepage/actions) が合格した版を公開します。公開の結果はその実行から確認できます。失敗・成否不明・切り戻しの手順は [実行環境設計書](docs/design/06-infrastructure.md#5-ビルドと公開) を参照してください。

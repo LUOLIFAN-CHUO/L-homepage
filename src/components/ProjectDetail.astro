@@ -1,0 +1,51 @@
+---
+import MarkedName from "./MarkedName.astro";
+import { pagePath, type Language, type Project } from "../content/model.ts";
+import { copy, externalTarget } from "../site/copy.ts";
+
+const { project, language } = Astro.props as { project: Project; language: Language };
+const text = copy[language];
+const { name, tagline } = project.locales[language];
+const shot = project.screenshot;
+const widths = [...new Set([Math.min(640, shot.width), Math.min(1280, shot.width)])];
+const file = (width: number) => `/media/${project.slug}-${width}.webp`;
+---
+<section class="screen is-active" id="S-03" data-f="F-03">
+  <div class="container page">
+    <div class="detail-back rise">
+      <a class="text-link" data-id="S-03.E-01" data-f="F-02" href={pagePath(language, "/library/")}>
+        <span aria-hidden="true">←</span><span>{text.back}</span>
+      </a>
+    </div>
+    <div class="detail-head rise">
+      <span class="kind-tag" data-id="S-03.E-02">{text.project}</span>
+      <h1 class="detail-title" data-id="S-03.E-03"><MarkedName name={name} /></h1>
+      <p class="detail-tagline" data-id="S-03.E-04">{tagline}</p>
+    </div>
+    <figure class="shot-frame" data-id="S-03.E-05">
+      <img src={file(widths[0])} srcset={widths.map((width) => `${file(width)} ${width}w`).join(", ")}
+           sizes="(max-width: 767px) calc(100vw - 40px), min(calc(100vw - 128px), 1152px)"
+           width={shot.width} height={shot.height} alt={shot.alt[language]} decoding="async" fetchpriority="high" />
+    </figure>
+    <div class="detail-main rise">
+      <div class="prose" data-id="S-03.E-06">
+        {project.body[language].split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
+      </div>
+      <aside class="detail-side">
+        <div class="side-block">
+          <h2 class="section-label" data-id="S-03.E-07">{text.tech}</h2>
+          <ul class="chip-list" data-id="S-03.E-08">{project.technologies.map((tech) => <li class="tech-chip">{tech}</li>)}</ul>
+        </div>
+        <div class="side-block">
+          <a class="btn-primary" data-id="S-03.E-09" data-f="F-03" href={project.projectUrl} {...externalTarget(project.projectUrl)}>
+            <span>{text.source}</span><span class="arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </aside>
+    </div>
+    <div class="detail-foot rise">
+      <a class="text-link" data-id="S-03.E-10" data-f="F-02" href={pagePath(language, "/library/")}>{text.browse}</a>
+      <a class="text-link" data-id="S-03.E-11" data-f="F-06" href={pagePath(language, "/about/")}>{text.readAbout}</a>
+    </div>
+  </div>
+</section>

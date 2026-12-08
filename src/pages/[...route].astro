@@ -1,0 +1,57 @@
+---
+import type { GetStaticPaths } from "astro";
+import About from "../components/About.astro";
+import Entry from "../components/Entry.astro";
+import Library from "../components/Library.astro";
+import ProjectDetail from "../components/ProjectDetail.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { languages, pagePath, type Language, type Project } from "../content/model.ts";
+import { copy } from "../site/copy.ts";
+import { loadSite } from "../site/data.ts";
+
+interface Props {
+  language: Language;
+  screen: "S-01" | "S-02" | "S-03" | "S-04";
+  path: string;
+  slug?: string;
+}
+
+export const getStaticPaths = (() => {
+  const { projects } = loadSite();
+  return languages.flatMap((language) => {
+    const fixed: Omit<Props, "language">[] = [
+      { screen: "S-01", path: "/" },
+      { screen: "S-02", path: "/library/" },
+      { screen: "S-04", path: "/about/" },
+    ];
+    const details: Omit<Props, "language">[] = projects.map(({ slug, urls }) => ({ screen: "S-03", path: urls.ja, slug }));
+    return [...fixed, ...details].map((page) => ({
+      params: { route: pagePath(language, page.path).replace(/^\/|\/$/g, "") || undefined },
+      props: { ...page, language },
+    }));
+  });
+}) satisfies GetStaticPaths;
+
+const { language, screen, path, slug } = Astro.props;
+const content = loadSite();
+const text = copy[language];
+const project: Project | undefined = slug ? content.projects.find((item) => item.slug === slug) : undefined;
+
+let title = `L-ibrary — ${content.profile.displayName}`;
+let description = text.entry;
+if (screen === "S-02") title = `${text.library} — L-ibrary`;
+if (screen === "S-04") {
+  title = `${text.about}: ${content.profile.displayName} — L-ibrary`;
+  description = content.profile.locales[language].role;
+}
+if (project) {
+  title = `${project.locales[language].name} — L-ibrary`;
+  description = project.locales[language].tagline;
+}
+---
+<SiteLayout {language} {screen} {path} {title} {description} profile={content.profile}>
+  {screen === "S-01" && <Entry {content} {language} />}
+  {screen === "S-02" && <Library {content} {language} />}
+  {screen === "S-03" && project && <ProjectDetail {project} {language} />}
+  {screen === "S-04" && <About profile={content.profile} {language} />}
+</SiteLayout>

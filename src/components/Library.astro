@@ -1,0 +1,22 @@
+---
+import ItemRow from "./ItemRow.astro";
+import { sortedProjects, type Language, type SiteContent } from "../content/model.ts";
+import { copy } from "../site/copy.ts";
+
+const { content, language } = Astro.props as { content: SiteContent; language: Language };
+const text = copy[language];
+const projects = sortedProjects(content.projects, language);
+---
+<section class="screen is-active" id="S-02" data-f="F-02">
+  <div class="container page">
+    <div class="page-head rise">
+      <h1 class="page-title" data-id="S-02.E-01">{text.library}</h1>
+      <p class="page-count" data-id="S-02.E-02">{projects.length > 0 && text.count(projects.length)}</p>
+    </div>
+    {projects.length ? (
+      <ul class="item-list rise" data-id="S-02.E-03" data-f="F-02">
+        {projects.map((project, index) => <ItemRow project={project} language={language} elementId={`S-02.E-03.${index + 1}`} />)}
+      </ul>
+    ) : <p class="notice rise" data-id="S-02.E-04">{text.empty}</p>}
+  </div>
+</section>
