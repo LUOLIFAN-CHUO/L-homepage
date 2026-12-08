@@ -1,0 +1,64 @@
+name: Publish L-ibrary
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: l-ibrary-production
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CF_PAGES_PROJECT_NAME: ${{ vars.CF_PAGES_PROJECT_NAME }}
+      CF_PAGES_PROJECT_ID: ${{ vars.CF_PAGES_PROJECT_ID }}
+      CF_PAGES_HOSTNAME: ${{ vars.CF_PAGES_HOSTNAME }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - name: Build and validate current content
+        run: npm run build
+        env:
+          CF_PAGES_READ_TOKEN: ${{ secrets.CF_PAGES_READ_TOKEN }}
+      - name: Check Pages and source
+        id: prepare
+        run: node scripts/release.ts prepare
+        env:
+          CF_PAGES_READ_TOKEN: ${{ secrets.CF_PAGES_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+          UPLOAD_CONFIGURED: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      - name: Upload static site
+        id: upload
+        if: steps.prepare.outputs.publish == 'true'
+        continue-on-error: true
+        run: >-
+          node node_modules/wrangler/bin/wrangler.js pages deploy dist
+          --project-name="$CF_PAGES_PROJECT_NAME" --branch=main
+          --commit-hash="$GITHUB_SHA" --commit-message="$PUBLISH_MARKER" --commit-dirty=false
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PUBLISH_MARKER: ${{ steps.prepare.outputs.marker }}
+      - name: Verify production
+        if: ${{ !cancelled() && steps.prepare.outputs.publish == 'true' && steps.upload.outcome != 'skipped' }}
+        run: node scripts/release.ts verify
+        env:
+          CF_PAGES_READ_TOKEN: ${{ secrets.CF_PAGES_READ_TOKEN }}
