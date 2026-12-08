@@ -41,6 +41,10 @@ test("takes the version and timestamp from the production alias", async () => {
   await assert.rejects(currentDeployment(settings, provider({ ...successful, aliases: ["another.pages.dev"] })));
 });
 
+test("accepts omitted aliases on the verified canonical production deployment", async () => {
+  assert.equal((await currentDeployment(settings, provider({ ...successful, aliases: null })))?.id, successful.id);
+});
+
 test("treats an interrupted upload as uncertain until GitHub or Pages confirms it", () => {
   const step = { name: "Upload static site", started_at: "2026-12-07T09:00:00Z", conclusion: "cancelled" };
   assert.equal(uncertainUpload([step]), true);

@@ -20,7 +20,7 @@ export interface Deployment {
   id: string;
   project_id: string;
   environment: string;
-  aliases?: string[];
+  aliases?: string[] | null;
   latest_stage: Stage;
   deployment_trigger?: { metadata?: { branch?: string; commit_hash?: string; commit_message?: string } };
 }
@@ -126,8 +126,9 @@ export async function currentDeployment(settings: PagesSettings, reader: PagesRe
   }
   const metadata = deployment.deployment_trigger?.metadata;
   if (!deployment.id || deployment.project_id !== settings.projectId || deployment.environment !== "production"
-    || deploymentStatus(deployment) !== "success" || !deployment.aliases?.some((alias) =>
-      alias === settings.hostname || alias === `https://${settings.hostname}`)
+    || deploymentStatus(deployment) !== "success"
+    || (deployment.aliases != null && !deployment.aliases.some((alias) =>
+      alias === settings.hostname || alias === `https://${settings.hostname}`))
     || metadata?.branch !== "main" || !commitPattern.test(metadata.commit_hash ?? "")) {
     throw new Error("Unable to verify the production deployment");
   }

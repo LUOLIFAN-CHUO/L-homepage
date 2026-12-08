@@ -52,7 +52,7 @@ flowchart LR
 
 ## 4. 公開基準 T-03
 
-1. CMD-01〜CMD-04 の開始時に、取得した Pages プロジェクトの ID、`subdomain`、本番ブランチを設定と照合する。現行版にはプロジェクトの `canonical_deployment` を使う。環境が production、最終段階が deploy 成功で、指定ホストがその版の alias であることを確認する。最新の試行である `latest_deployment` からは選ばない。
+1. CMD-01〜CMD-04 の開始時に、取得した Pages プロジェクトの ID、`subdomain`、本番ブランチを設定と照合する。現行版にはプロジェクトの `canonical_deployment` を使う。環境が production で最終段階が deploy 成功であることを確認し、alias が返った場合は指定ホストと照合する。最新の試行である `latest_deployment` からは選ばない。
 2. 現行版が無い場合は同じプロジェクトの本番デプロイ一覧を全ページ確認し、成功した記録と進行中の記録が無いと確認できた場合だけ明示的な `initial` を使う。対象の不一致、HTTP エラー、読取不能、応答が矛盾する場合は E-BASELINE。認証エラーや 404 は空の証拠にならない。
 3. 成功版の完全なコミット ID を取得し、`origin/main` の履歴に含まれる Git オブジェクトか確認する。作業ツリーと分離してそのコミットの公開内容から T-01 の安定した識別と三語の URL を復元する。版の ID と deploy 完了時刻を対応付け、時刻は UTC のミリ秒形式へ正規化する。Git 履歴、内容、版のどれかが確認できなければ E-BASELINE。
 4. 確認結果を `.local/published-baseline.json` に原子的に保存し、その実行のスナップショットとして読む。同期や書込に失敗した実行は古い JSON に戻さない。基準の正は Pages の現行版と公開した Git コミットの組み合わせ。コピーの削除後も同じ入力から再構成できる。`.local/` は Git と `dist/` から除外する。
