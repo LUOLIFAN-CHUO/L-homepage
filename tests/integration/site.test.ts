@@ -82,6 +82,9 @@ test("builds three languages and rejects changes without replacing the previous 
   assert.match(library, /<dt[^>]*>要点<\/dt><dd[^>]*>一つ目<\/dd>/);
   assert.match(library, /href="\/library\/fixture\/"/);
   assert.doesNotMatch(library, /2026-12-06|data-id="S-02\.E-05"/);
+  const home = await readFile(join(root, "dist/index.html"), "utf8");
+  assert.match(home, /<article class="exhibit" data-id="S-01\.E-09\.1"/);
+  assert.match(home, /<h3 class="item-name exhibit-name"/);
   const styles = await readFile(join(root, "dist/fonts.css"), "utf8");
   assert.match(styles, /Shippori Mincho/);
   assert.ok(Buffer.byteLength(styles) < 60_000);

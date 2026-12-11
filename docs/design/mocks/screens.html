@@ -109,7 +109,7 @@ body {
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
 }
-h1, h2, p, ul, ol { margin: 0; padding: 0; }
+h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid var(--color-main-700); outline-offset: 3px; border-radius: var(--radius); }
@@ -204,20 +204,8 @@ a { color: inherit; text-decoration: none; }
 .kind-tag { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--color-text-secondary); letter-spacing: .08em; white-space: nowrap; }
 .kind-tag::before { content: ""; width: 6px; height: 6px; background: var(--color-main-500); }
 
-/* ---------- 項目の行 ---------- */
-.item-list { border-top: var(--border); }
-.item-row { display: grid; grid-template-columns: minmax(0, 300px) 132px minmax(0, 1fr) 24px; align-items: baseline; column-gap: var(--space-6); padding: var(--space-6) var(--space-3); margin-inline: calc(var(--space-3) * -1); border-bottom: var(--border); transition: background var(--duration-fast) var(--ease-out); }
-.item-row:hover, .item-row:focus-visible { background: var(--color-surface); }
-.item-row:active, .ext-row:active { background: var(--color-main-100); transition-duration: 0ms; }
+/* ---------- 項目の名前（展示と小さなカードで共通） ---------- */
 .item-name { justify-self: start; font-family: var(--font-heading); font-size: var(--text-lg); font-weight: var(--font-weight-medium); line-height: var(--leading-heading); overflow-wrap: anywhere; }
-.item-tagline { font-size: var(--text-sm); color: var(--color-text-secondary); line-height: 1.7; }
-.item-arrow { color: var(--color-text-meta); transition: transform var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); justify-self: end; }
-.item-row:hover .item-arrow { transform: translateX(4px); color: var(--color-main-700); }
-@media (max-width: 767px) {
-  .item-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-2); padding-block: var(--space-4); }
-  .item-row .item-tagline { grid-column: 1 / -1; }
-  .item-row .item-arrow { display: none; }
-}
 
 /* ---------- 画面の出入り ---------- */
 .screen { display: none; }
@@ -258,7 +246,6 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
 .entry-desc { font-size: var(--text-md); color: var(--color-text-secondary); max-width: 24em; margin-top: var(--space-2); }
 .entry-actions { display: flex; align-items: center; gap: var(--space-6); margin-top: var(--space-6); }
 .entry-latest { padding-bottom: var(--space-8); }
-.entry-latest .item-row { padding-block: var(--space-4); }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); padding-bottom: var(--space-3); }
 .section-label { font-size: var(--text-xs); font-weight: var(--font-weight-medium); color: var(--color-text-meta); letter-spacing: .14em; }
 @media (max-width: 767px) {
@@ -362,6 +349,7 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
 .ext-list { border-top: var(--border); }
 .ext-row { display: grid; grid-template-columns: 160px minmax(0, 1fr) 24px; align-items: baseline; column-gap: var(--space-6); padding: var(--space-4) var(--space-3); margin-inline: calc(var(--space-3) * -1); border-bottom: var(--border); min-height: 56px; transition: background var(--duration-fast) var(--ease-out); }
 .ext-row:hover { background: var(--color-surface); }
+.ext-row:active { background: var(--color-main-100); transition-duration: 0ms; }
 .ext-label { font-weight: var(--font-weight-medium); }
 .ext-url { font-size: var(--text-sm); color: var(--color-text-meta); overflow-wrap: anywhere; }
 .ext-arrow { color: var(--color-text-meta); justify-self: end; transition: transform var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
@@ -466,7 +454,7 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
         <div class="section-head">
           <h2 class="section-label" data-id="S-01.E-08" data-t="latest_heading"></h2>
         </div>
-        <ul class="item-list" id="latest-list" data-id="S-01.E-09" data-f="F-01"></ul>
+        <ul class="exhibit-list" id="latest-list" data-id="S-01.E-09" data-f="F-01"></ul>
       </div>
     </div>
   </section>
@@ -651,14 +639,6 @@ const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&
 function markName(name) {
   return name.startsWith("L-") ? `<span class="mark">L-</span>${esc(name.slice(2))}` : esc(name);
 }
-function rowHtml(item, idPrefix, i) {
-  const c = item[state.lang];
-  return `<li><a class="item-row" href="${hashFor("S-03", item.slug, state.lang)}" data-id="${idPrefix}.${i + 1}" data-f="F-03" data-slug="${item.slug}">
-    <span class="item-name"${item.slug === state.vtSlug ? ' style="view-transition-name: vt-item-title"' : ""}>${markName(c.name)}</span>
-    <span class="kind-tag">${t().kind[item.kind]}</span>
-    <span class="item-tagline">${esc(c.tagline)}</span>
-    <span class="item-arrow" aria-hidden="true">→</span></a></li>`;
-}
 
 /* S-02 の展示と小さなカード。画面の写しは模擬画像。ダミーの項目には名前だけの仮の画面を出す */
 function plateSvg(item) {
@@ -671,13 +651,14 @@ const PHONE = `<svg viewBox="0 0 390 844" aria-hidden="true"><rect width="390" h
   <text x="24" y="250" font-family="serif" font-weight="700" font-size="120" fill="#AE3419">L-</text><text x="150" y="236" font-family="serif" font-size="52" fill="#1C1A17">ibrary</text>
   <rect x="24" y="560" width="342" height="1" fill="#CDBFA2"/><text x="24" y="610" font-family="serif" font-size="30" fill="#1C1A17">L-homepage</text><rect x="24" y="650" width="342" height="1" fill="#CDBFA2"/></svg>`;
 const no = n => String(n).padStart(2, "0");
-function exhibitHtml(item, i) {
+/* 入口でも同じ展示を使う。入口では名前を「最新の項目」の下の h3 にする */
+function exhibitHtml(item, i, idPrefix = "S-02.E-03", heading = "h2") {
   const c = item[state.lang];
-  return `<li><article class="exhibit${(i + 1) % 2 === 0 ? " is-flipped" : ""}" data-id="S-02.E-03.${i + 1}" data-item data-slug="${item.slug}">
+  return `<li><article class="exhibit${(i + 1) % 2 === 0 ? " is-flipped" : ""}" data-id="${idPrefix}.${i + 1}" data-item data-slug="${item.slug}">
     <div class="exhibit-stage"><div class="browser-frame">${plateSvg(item)}</div>${item.slug === "l-homepage" ? `<div class="exhibit-phone">${PHONE}</div>` : ""}</div>
     <div class="exhibit-info">
       <p class="item-no"><span class="item-order">${no(i + 1)}</span><span class="kind-tag">${t().kind[item.kind]}</span></p>
-      <h2 class="item-name exhibit-name"${item.slug === state.vtSlug ? ' style="view-transition-name: vt-item-title"' : ""}>${markName(c.name)}</h2>
+      <${heading} class="item-name exhibit-name"${item.slug === state.vtSlug ? ' style="view-transition-name: vt-item-title"' : ""}>${markName(c.name)}</${heading}>
       <p class="exhibit-tagline">${esc(c.tagline)}</p>
       <dl class="exhibit-points">${c.points.map(p => `<div><dt>${esc(p.label)}</dt><dd>${esc(p.text)}</dd></div>`).join("")}</dl>
       <div class="exhibit-foot">
@@ -736,15 +717,15 @@ function render() {
   const items = visibleItems();
 
   /* S-01 */
-  const latest = items.slice(0, 3);
+  const latest = items.slice(0, 2);
   document.getElementById("latest-wrap").hidden = latest.length === 0;
-  document.getElementById("latest-list").innerHTML = latest.map((it, i) => rowHtml(it, "S-01.E-09", i)).join("");
+  document.getElementById("latest-list").innerHTML = latest.map((it, i) => exhibitHtml(it, i, "S-01.E-09", "h3")).join("");
   bindSlot(latest);
 
   /* S-02 */
   document.getElementById("lib-count").textContent = items.length ? L.count(items.length) : "";
   const exhibits = items.slice(0, 2), others = items.slice(2);
-  document.getElementById("lib-list").innerHTML = exhibits.map(exhibitHtml).join("");
+  document.getElementById("lib-list").innerHTML = exhibits.map((it, i) => exhibitHtml(it, i)).join("");
   document.getElementById("lib-list").hidden = items.length === 0;
   document.getElementById("lib-empty").hidden = items.length !== 0;
   document.getElementById("lib-mini").innerHTML = others.map((it, i) => miniHtml(it, i, exhibits.length)).join("");
@@ -818,12 +799,12 @@ function suffixOf(item) { const n = item[state.lang].name; return n.startsWith("
 function bindSlot(latest) {
   const base = SITE_WORD;
   setSlot(base, "set");
-  document.querySelectorAll("#latest-list .item-row").forEach(row => {
+  document.querySelectorAll("#latest-list .exhibit").forEach(row => {
     const it = ITEMS.find(i => i.slug === row.dataset.slug);
     const show = () => { const s = suffixOf(it); if (s) setSlot(s, "swap"); };
     const reset = () => setSlot(base, "swap");
-    row.addEventListener("mouseenter", show); row.addEventListener("focus", show);
-    row.addEventListener("mouseleave", reset); row.addEventListener("blur", reset);
+    row.addEventListener("mouseenter", show); row.addEventListener("focusin", show);
+    row.addEventListener("mouseleave", reset); row.addEventListener("focusout", reset);
   });
 }
 
@@ -853,7 +834,7 @@ function route() {
   booted = true; skipTransition = false;
   if (plain) { apply(); return; }
   document.querySelectorAll(".screen.is-active .item-name").forEach(el => {
-    el.style.viewTransitionName = el.closest(".item-row, [data-item]").dataset.slug === shared ? "vt-item-title" : "";
+    el.style.viewTransitionName = el.closest("[data-item]").dataset.slug === shared ? "vt-item-title" : "";
   });
   document.documentElement.dataset.vt = sameScreen ? "lang" : "nav";
   document.startViewTransition(apply);

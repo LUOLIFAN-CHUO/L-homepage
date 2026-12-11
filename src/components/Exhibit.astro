@@ -3,9 +3,11 @@ import MarkedName from "./MarkedName.astro";
 import { mobileShotWidth, screenshotWidths, type Language, type Project } from "../content/model.ts";
 import { copy } from "../site/copy.ts";
 
-const { project, language, order, elementId } = Astro.props as {
-  project: Project; language: Language; order: number; elementId: string;
+// 入口では「最新の項目」の h2 の下に置くので、名前の見出しを h3 にし、画像を先に読まない
+const { project, language, order, elementId, heading = "h2", eager = order === 1 } = Astro.props as {
+  project: Project; language: Language; order: number; elementId: string; heading?: "h2" | "h3"; eager?: boolean;
 };
+const Heading = heading;
 const text = copy[language];
 const { name, tagline, points } = project.locales[language];
 const shot = project.screenshot;
@@ -17,24 +19,25 @@ const phone = shot.mobile && {
 };
 ---
 <li>
-  <article class:list={["exhibit", { "is-flipped": order % 2 === 0 }]} data-id={elementId} data-item>
+  <article class:list={["exhibit", { "is-flipped": order % 2 === 0 }]} data-id={elementId} data-item
+           data-suffix={name.startsWith("L-") ? name.slice(2) : undefined}>
     <div class="exhibit-stage">
       <div class="browser-frame">
         <img src={file(widths[0])} srcset={widths.map((width) => `${file(width)} ${width}w`).join(", ")}
              sizes="(max-width: 767px) calc(100vw - 80px), 560px"
              width={shot.width} height={shot.height} alt={shot.alt[language]}
-             loading={order === 1 ? "eager" : "lazy"} decoding="async" />
+             loading={eager ? "eager" : "lazy"} decoding="async" />
       </div>
       {phone && (
         <div class="exhibit-phone" aria-hidden="true">
           <img src={`/media/${project.slug}-mobile.webp`} width={phone.width} height={phone.height} alt=""
-               loading={order === 1 ? "eager" : "lazy"} decoding="async" />
+               loading={eager ? "eager" : "lazy"} decoding="async" />
         </div>
       )}
     </div>
     <div class="exhibit-info">
       <p class="item-no"><span class="item-order">{String(order).padStart(2, "0")}</span><span class="kind-tag">{text.project}</span></p>
-      <h2 class="item-name exhibit-name"><MarkedName name={name} /></h2>
+      <Heading class="item-name exhibit-name"><MarkedName name={name} /></Heading>
       <p class="exhibit-tagline">{tagline}</p>
       <dl class="exhibit-points">
         {points.map((point) => <div><dt>{point.label}</dt><dd>{point.text}</dd></div>)}

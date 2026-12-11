@@ -82,7 +82,7 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 
 **画像**: 原画像の幅・高さはデコード結果から得る。画像を参照する欄にサイズを重複して手入力しない。16:9 の原型のフレーム内に全体を収め、縦横比を保つ。原画像の縦横比自体は必須条件にしない。公開用には build が参照画像だけを取り込み、レスポンシブな寸法を出す（N-01 / N-04）。主のスクリーンショットは幅 640 と 1280（原画像がそれより小さければ原画像の幅）の WebP を `/media/{slug}-{幅}.webp` に、スマホ画面は幅 360 までの WebP を `/media/{slug}-mobile.webp` に出す。
 
-**0 件・多件・ソート**: S-01 は全項目を公開日の降順、同日はその言語の名前の昇順で表示する。S-02 は同じ順の先頭 2 件を展示、残りを小さなカードにする。同名・同日なら slug の ASCII 昇順で結果を確定する。名前の比較は `Intl.Collator` に言語 ja / en / zh-Hans と numeric false、sensitivity variant を指定し、ローカルと CI で同じ Node 実行環境を使う。S-01 は先頭 3 件、S-02 は全件、公開日は表示しない。
+**0 件・多件・ソート**: 全項目を公開日の降順、同日はその言語の名前の昇順に並べる。S-01 は先頭 2 件を展示、S-02 は先頭 2 件を展示、残りを小さなカードにする。同名・同日なら slug の ASCII 昇順で結果を確定する。名前の比較は `Intl.Collator` に言語 ja / en / zh-Hans と numeric false、sensitivity variant を指定し、ローカルと CI で同じ Node 実行環境を使う。公開日は表示しない。
 
 ### T-02 能力の紹介
 
@@ -271,8 +271,7 @@ stateDiagram-v2
 |-----------|-------------|------|
 | S-01.E-02 / S-04.E-01、共通著作権 | T-02.displayName。著作権の年は UI の表示値として原型から移植 | F-01 / F-06 |
 | S-01.E-03 / S-04.E-02 | T-02.locales.{lang}.role | F-01 / F-06 |
-| S-01.E-09 と件数・空の表示 | T-01 の並び順、個数、locales.{lang}.name / tagline、kind、urls | F-01 / F-02 |
-| S-02.E-03 / S-02.E-07 | T-01 の並び順、locales.{lang}.name / tagline / points、kind、screenshot（mobileSrc を含む）、technologies の先頭 3 つ、urls | F-02 / R-02-7 |
+| S-01.E-09 / S-02.E-03 / S-02.E-07 と件数・空の表示 | T-01 の並び順、locales.{lang}.name / tagline / points、kind、screenshot（mobileSrc を含む）、technologies の先頭 3 つ、urls | F-02 / R-02-7 |
 | S-03.E-02〜E-09 | T-01.kind / locales / body / screenshot / technologies / projectUrl | F-03 |
 | S-04.E-04 | T-02.skills、登録順 | F-06 |
 | C.E-09 / S-04.E-06 / S-04.E-07 | T-02.links を本書の順序と表示条件で抽出 | F-06 |

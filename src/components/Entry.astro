@@ -1,13 +1,14 @@
 ---
 import EntryArt from "./EntryArt.astro";
-import ItemRow from "./ItemRow.astro";
-import { pagePath, sortedProjects, type Language, type SiteContent } from "../content/model.ts";
+import Exhibit from "./Exhibit.astro";
+import { libraryOrder, pagePath, type Language, type SiteContent } from "../content/model.ts";
 import { copy } from "../site/copy.ts";
 
 const { content, language } = Astro.props as { content: SiteContent; language: Language };
 const { profile } = content;
 const text = copy[language];
-const latest = sortedProjects(content.projects, language).slice(0, 3);
+// ライブラリの先頭と同じ展示を、新しい順に最大 2 件
+const latest = libraryOrder(content.projects, language).exhibits;
 ---
 <section class="screen is-active" id="S-01" data-f="F-01">
   <div class="entry">
@@ -35,8 +36,10 @@ const latest = sortedProjects(content.projects, language).slice(0, 3);
     {latest.length > 0 && (
       <div class="container entry-latest rise" data-id="S-01.E-07">
         <div class="section-head"><h2 class="section-label" data-id="S-01.E-08">{text.latest}</h2></div>
-        <ul class="item-list" data-id="S-01.E-09" data-f="F-01">
-          {latest.map((project, index) => <ItemRow project={project} language={language} elementId={`S-01.E-09.${index + 1}`} />)}
+        <ul class="exhibit-list" data-id="S-01.E-09" data-f="F-01">
+          {latest.map((project, index) => (
+            <Exhibit project={project} language={language} order={index + 1} elementId={`S-01.E-09.${index + 1}`} heading="h3" eager={false} />
+          ))}
         </ul>
       </div>
     )}

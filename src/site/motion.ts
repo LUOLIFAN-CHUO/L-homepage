@@ -49,12 +49,14 @@ if (slot) {
         { duration: 229, easing: "cubic-bezier(.23, 1, .32, 1)" });
     }
   };
-  for (const row of document.querySelectorAll<HTMLAnchorElement>(".entry-latest .item-row[data-suffix]")) {
-    const show = () => setSlot(row.dataset.suffix || "ibrary");
-    row.addEventListener("mouseenter", show);
-    row.addEventListener("focus", show);
-    row.addEventListener("mouseleave", () => { if (document.activeElement !== row) setSlot("ibrary"); });
-    row.addEventListener("blur", () => { if (!row.matches(":hover")) setSlot("ibrary"); });
+  for (const item of document.querySelectorAll<HTMLElement>(".entry-latest [data-suffix]")) {
+    const show = () => setSlot(item.dataset.suffix || "ibrary");
+    item.addEventListener("mouseenter", show);
+    item.addEventListener("focusin", show);
+    item.addEventListener("mouseleave", () => { if (!item.contains(document.activeElement)) setSlot("ibrary"); });
+    item.addEventListener("focusout", (event) => {
+      if (!item.contains(event.relatedTarget as Node | null) && !item.matches(":hover")) setSlot("ibrary");
+    });
   }
 }
 
