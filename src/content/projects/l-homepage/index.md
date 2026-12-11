@@ -16,12 +16,33 @@ locales:
   ja:
     name: L-homepage
     tagline: このサイト自身。作ったものを三つの言語で紹介するライブラリです。
+    points:
+      - label: 言語
+        text: 日本語を入口に、英語・中国語へ切り替えられる
+      - label: 内容
+        text: 項目ごとの三語の説明と画像を Git で管理
+      - label: 公開
+        text: 検査に通った版だけを自動で公開
   en:
     name: L-homepage
     tagline: This website is a library of my work in Japanese, English, and Chinese.
+    points:
+      - label: Languages
+        text: Opens in Japanese, with English and Chinese one click away
+      - label: Content
+        text: Each project's three translations and screenshot live in Git
+      - label: Publishing
+        text: Only versions that pass the checks go live, automatically
   zh:
     name: L-homepage
     tagline: 这个网站本身，一个用日语、英语和中文介绍我做过的作品的库。
+    points:
+      - label: 语言
+        text: 默认日语，可以切换到英语和中文
+      - label: 内容
+        text: 每个项目的三语介绍和截图都放在 Git 里
+      - label: 发布
+        text: 只有通过检查的版本才会自动上线
 ---
 # ja
 

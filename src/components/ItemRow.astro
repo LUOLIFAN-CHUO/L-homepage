@@ -10,7 +10,7 @@ const { name, tagline } = project.locales[language];
 ---
 <li>
   <a class="item-row" href={project.urls[language]} data-id={elementId} data-f="F-03"
-     data-slug={project.slug} data-suffix={name.startsWith("L-") ? name.slice(2) : undefined}>
+     data-slug={project.slug} data-item data-suffix={name.startsWith("L-") ? name.slice(2) : undefined}>
     <span class="item-name"><MarkedName name={name} /></span>
     <span class="kind-tag">{copy[language].project}</span>
     <span class="item-tagline">{tagline}</span>

@@ -1,22 +1,32 @@
 ---
-import ItemRow from "./ItemRow.astro";
-import { sortedProjects, type Language, type SiteContent } from "../content/model.ts";
+import Exhibit from "./Exhibit.astro";
+import MiniCard from "./MiniCard.astro";
+import { libraryOrder, type Language, type SiteContent } from "../content/model.ts";
 import { copy } from "../site/copy.ts";
 
 const { content, language } = Astro.props as { content: SiteContent; language: Language };
 const text = copy[language];
-const projects = sortedProjects(content.projects, language);
+const { exhibits, others } = libraryOrder(content.projects, language);
+const total = exhibits.length + others.length;
 ---
 <section class="screen is-active" id="S-02" data-f="F-02">
   <div class="container page">
     <div class="page-head rise">
       <h1 class="page-title" data-id="S-02.E-01">{text.library}</h1>
-      <p class="page-count" data-id="S-02.E-02">{projects.length > 0 && text.count(projects.length)}</p>
+      <p class="page-count" data-id="S-02.E-02">{total > 0 && text.count(total)}</p>
     </div>
-    {projects.length ? (
-      <ul class="item-list rise" data-id="S-02.E-03" data-f="F-02">
-        {projects.map((project, index) => <ItemRow project={project} language={language} elementId={`S-02.E-03.${index + 1}`} />)}
+    {total ? (
+      <ul class="exhibit-list rise" data-id="S-02.E-03" data-f="F-02">
+        {exhibits.map((project, index) => <Exhibit project={project} language={language} order={index + 1} elementId={`S-02.E-03.${index + 1}`} />)}
       </ul>
     ) : <p class="notice rise" data-id="S-02.E-04">{text.empty}</p>}
+    {others.length > 0 && (
+      <div class="more rise" data-id="S-02.E-05">
+        <h2 class="more-title" data-id="S-02.E-06">{text.more}</h2>
+        <ul class="mini-list" data-id="S-02.E-07" data-f="F-02">
+          {others.map((project, index) => <MiniCard project={project} language={language} order={exhibits.length + index + 1} elementId={`S-02.E-07.${index + 1}`} />)}
+        </ul>
+      </div>
+    )}
   </div>
 </section>

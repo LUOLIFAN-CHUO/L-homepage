@@ -11,18 +11,27 @@ export interface ProjectIdentity {
   urls: Localized<string>;
 }
 
+export interface ProjectPoint {
+  label: string;
+  text: string;
+}
+
 export interface Project extends ProjectIdentity {
   publishedOn: string;
   projectUrl: string;
   technologies: string[];
-  locales: Localized<{ name: string; tagline: string }>;
+  locales: Localized<{ name: string; tagline: string; points: ProjectPoint[] }>;
   body: Localized<string>;
   screenshot: {
     alt: Localized<string>;
     width: number;
     height: number;
+    mobile?: { width: number; height: number };
   };
 }
+
+export const exhibitLimit = 2;
+export const pointRange = { min: 2, max: 3 } as const;
 
 export interface Profile {
   displayName: string;
@@ -69,6 +78,18 @@ export function sortedProjects(projects: readonly Project[], language: Language)
     || collator.compare(a.locales[language].name, b.locales[language].name)
     || (a.slug < b.slug ? -1 : Number(a.slug !== b.slug)));
 }
+
+/** S-02 の並び: 代表に指定した項目を先に置き、それぞれの中は入口と同じ新しい順。先頭 exhibitLimit 件が展示になる。 */
+export function libraryOrder(projects: readonly Project[], language: Language): { exhibits: Project[]; others: Project[] } {
+  const sorted = sortedProjects(projects, language);
+  return { exhibits: sorted.slice(0, exhibitLimit), others: sorted.slice(exhibitLimit) };
+}
+
+export function screenshotWidths(width: number): number[] {
+  return [...new Set([Math.min(640, width), Math.min(1280, width)])];
+}
+
+export const mobileShotWidth = 360;
 
 export function parseSections(body: string): Partial<Localized<string>> | null {
   const parts: Partial<Localized<string>> = {};

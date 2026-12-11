@@ -1,13 +1,13 @@
 ---
 import MarkedName from "./MarkedName.astro";
-import { pagePath, type Language, type Project } from "../content/model.ts";
+import { pagePath, screenshotWidths, type Language, type Project } from "../content/model.ts";
 import { copy, externalTarget } from "../site/copy.ts";
 
 const { project, language } = Astro.props as { project: Project; language: Language };
 const text = copy[language];
 const { name, tagline } = project.locales[language];
 const shot = project.screenshot;
-const widths = [...new Set([Math.min(640, shot.width), Math.min(1280, shot.width)])];
+const widths = screenshotWidths(shot.width);
 const file = (width: number) => `/media/${project.slug}-${width}.webp`;
 ---
 <section class="screen is-active" id="S-03" data-f="F-03">

@@ -15,6 +15,7 @@
   --color-main-900: #4F170B;
   --color-background: #EADFC8;
   --color-surface: #F3EBDB;
+  --color-sunken: #DDCFB1;
   --color-text-primary: #1C1A17;
   --color-text-secondary: #4E473C;
   --color-text-meta: #615949;
@@ -25,11 +26,13 @@
   --font-heading: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Songti SC", "SimSun", serif;
   --font-body: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 
-  /* 文字の大きさ: 5 段 */
+  /* 文字の大きさ: 7 段。lead と title は S-02 の展示（一言と名前）に使う */
   --text-xs: 13px;
   --text-sm: 15px;
   --text-md: 17px;
+  --text-lead: 21px;
   --text-lg: 26px;
+  --text-title: 34px;
   --text-xl: 64px;
 
   /* 太さ: 3 段 */
@@ -75,7 +78,9 @@
 /* ブレークポイント: 768px 未満をスマホとして扱う（N-03: 幅 390 と 幅 1280） */
 @media (max-width: 767px) {
   :root {
+    --text-lead: 19px;
     --text-lg: 21px;
+    --text-title: 28px;
     --text-xl: 40px;
     --page-pad: 20px;
     --header-h: 56px;
@@ -265,6 +270,61 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
 .page-count { font-size: var(--text-sm); color: var(--color-text-meta); letter-spacing: .06em; }
 .notice { padding: var(--space-12) 0; color: var(--color-text-secondary); font-size: var(--text-md); border-top: var(--border); border-bottom: var(--border); }
 @media (max-width: 767px) { .page { padding-block: var(--space-8) var(--space-16); } }
+
+/* 展示: 1 件が 1 段。実際の画面を主役にし、右（偶数番は左）に名前・一言・要点を置く */
+.exhibit-list { border-top: 1px solid var(--color-text-primary); }
+.exhibit { position: relative; display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); column-gap: var(--space-12); align-items: center; padding-block: var(--space-8) var(--space-12); border-bottom: 1px solid var(--color-text-primary); }
+.exhibit.is-flipped { grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr); }
+.exhibit.is-flipped .exhibit-stage { order: 2; }
+.exhibit-stage { position: relative; padding: var(--space-8); background: var(--color-sunken); transition: background var(--duration-fast) var(--ease-out); }
+.exhibit-stage::before { content: ""; position: absolute; inset: 0 auto auto 0; width: var(--space-16); height: var(--space-1); background: var(--color-main-500); }
+.exhibit:hover .exhibit-stage { background: var(--color-border); }
+/* 画面の写しを収める、線だけのブラウザの窓 */
+.browser-frame { display: block; border: 1px solid var(--color-text-primary); background: var(--color-surface); }
+.browser-frame::before { content: ""; display: block; height: 22px; border-bottom: 1px solid var(--color-text-primary);
+  background:
+    radial-gradient(circle at 14px 11px, transparent 3px, var(--color-text-primary) 3.2px 4px, transparent 4.2px),
+    radial-gradient(circle at 28px 11px, transparent 3px, var(--color-text-primary) 3.2px 4px, transparent 4.2px),
+    radial-gradient(circle at 42px 11px, transparent 3px, var(--color-text-primary) 3.2px 4px, transparent 4.2px); }
+.browser-frame img { display: block; width: 100%; height: auto; }
+.exhibit-phone { position: absolute; right: var(--space-3); bottom: calc(var(--space-6) * -1); width: 21%; border: 1.5px solid var(--color-text-primary); border-radius: 18px; overflow: hidden; background: var(--color-surface); }
+.exhibit-phone img { display: block; width: 100%; height: auto; }
+.item-no { display: flex; align-items: center; gap: var(--space-3); }
+.item-no::after { content: ""; flex: 1; border-top: var(--border); }
+.item-order { font-family: var(--font-heading); font-size: var(--text-sm); font-weight: var(--font-weight-bold); color: var(--color-main-500); line-height: 1; }
+.exhibit-name { margin-top: var(--space-4); font-size: var(--text-title); }
+.exhibit-tagline { margin-top: var(--space-3); font-family: var(--font-heading); font-size: var(--text-lead); font-weight: var(--font-weight-medium); line-height: 1.65; }
+.exhibit-points { margin: var(--space-6) 0 0; border-top: var(--border); }
+.exhibit-points div { display: grid; grid-template-columns: 5em minmax(0, 1fr); column-gap: var(--space-3); padding-block: var(--space-2); border-bottom: var(--border); font-size: var(--text-sm); line-height: 1.6; }
+.exhibit-points dt { font-size: var(--text-xs); color: var(--color-text-meta); line-height: 1.85; }
+.exhibit-points dd { margin: 0; }
+.exhibit-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3) var(--space-4); margin-top: var(--space-6); }
+/* 押せる範囲を展示の全体に広げる。リンクは 1 件につき 1 つ */
+.exhibit-open::after { content: ""; position: absolute; inset: 0; }
+/* 押している間に拡大率を変えると ::after の基準がボタンに移り、押せる範囲が縮む */
+.exhibit-open:active { scale: none; }
+.exhibit:hover .exhibit-open { background: var(--color-main-700); }
+.exhibit:hover .exhibit-open .arrow { transform: translateX(4px); }
+.exhibit-tech { font-size: var(--text-xs); color: var(--color-text-meta); }
+/* 展示に入らなかった項目: 画面の写し・名前・一言の小さなカード */
+.more { padding-top: var(--space-8); }
+.more-title { padding-bottom: var(--space-6); font-family: var(--font-heading); font-size: var(--text-lead); font-weight: var(--font-weight-bold); line-height: var(--leading-heading); }
+.mini-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8) var(--space-6); }
+.mini-card { display: grid; align-content: start; }
+.mini-card .item-no { margin-top: var(--space-4); }
+.mini-name { margin-top: var(--space-2); font-size: var(--text-lead); }
+.mini-tagline { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-text-secondary); line-height: 1.7; }
+.mini-thumb { transition: border-color var(--duration-fast) var(--ease-out); }
+.mini-card:hover .mini-thumb { border-color: var(--color-main-700); }
+.mini-card:hover .mini-name { color: var(--color-main-700); }
+.mini-card:active .mini-name { color: var(--color-main-900); }
+@media (max-width: 767px) {
+  .exhibit, .exhibit.is-flipped { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-8); padding-block: var(--space-6) var(--space-8); }
+  .exhibit.is-flipped .exhibit-stage { order: 0; }
+  .exhibit-stage { padding: var(--space-4); }
+  .exhibit-phone { right: var(--space-2); width: 24%; border-radius: 12px; }
+  .mini-list { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* ---------- S-03 項目の詳細 ---------- */
 .detail-back { margin-bottom: var(--space-6); }

@@ -43,9 +43,9 @@ screenshot:
   src: ./shot.png
   alt: { ja: 試験の画像, en: Test image, zh: 测试图片 }
 locales:
-  ja: { name: 試験の項目, tagline: 日本語の説明 }
-  en: { name: Test project, tagline: English description }
-  zh: { name: 测试项目, tagline: 中文说明 }
+  ja: { name: 試験の項目, tagline: 日本語の説明, points: [{ label: 要点, text: 一つ目 }, { label: 操作, text: 二つ目 }] }
+  en: { name: Test project, tagline: English description, points: [{ label: Point, text: First }, { label: Controls, text: Second }] }
+  zh: { name: 测试项目, tagline: 中文说明, points: [{ label: 要点, text: 第一条 }, { label: 操作, text: 第二条 }] }
 ---
 # ja
 日本語の本文です。
@@ -77,6 +77,11 @@ test("builds three languages and rejects changes without replacing the previous 
   assert.match(english, /href="\/zh\/library\/fixture\//);
   assert.match(await readFile(join(root, "dist/zh/library/fixture/index.html"), "utf8"), /lang="zh-Hans"/);
   assert.deepEqual(await readdir(join(root, "dist/media")), ["fixture-320.webp"]);
+  const library = await readFile(join(root, "dist/library/index.html"), "utf8");
+  assert.match(library, /data-id="S-02\.E-03\.1"/);
+  assert.match(library, /<dt[^>]*>要点<\/dt><dd[^>]*>一つ目<\/dd>/);
+  assert.match(library, /href="\/library\/fixture\/"/);
+  assert.doesNotMatch(library, /2026-12-06|data-id="S-02\.E-05"/);
   const styles = await readFile(join(root, "dist/fonts.css"), "utf8");
   assert.match(styles, /Shippori Mincho/);
   assert.ok(Buffer.byteLength(styles) < 60_000);
@@ -95,4 +100,25 @@ test("aggregates independent errors and protects already published project URLs"
   const result = await inspectContent(root, "2026-12-07", [identity("previous-release")]);
   assert.deepEqual(result.diagnostics.map(({ field }) => field), ["body.en", "publishedOn", "slug"]);
   assert.equal(result.content, undefined);
+});
+
+test("requires two or three points in every language and accepts an optional phone screenshot", async (t) => {
+  const { root, file, markdown } = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const inspect = () => inspectContent(root, "2026-12-07", [identity("fixture")]);
+
+  await writeFile(file, markdown.replace(", points: [{ label: Point, text: First }, { label: Controls, text: Second }]", ""));
+  assert.deepEqual((await inspect()).diagnostics.map(({ field }) => field), ["locales.en.points"]);
+  await writeFile(file, markdown.replace("{ label: 要点, text: 第一条 }, ", ""));
+  assert.deepEqual((await inspect()).diagnostics.map(({ field }) => field), ["locales.zh.points"]);
+  await writeFile(file, markdown.replace("{ label: 操作, text: 二つ目 }", "{ label: 操作, text: 二つ目 }, { label: 公開, text: 三つ目 }"));
+  assert.deepEqual((await inspect()).diagnostics.map(({ field }) => field), ["locales"]);
+
+  await writeFile(file, markdown.replace("src: ./shot.png", "src: ./shot.png\n  mobileSrc: ./phone.png"));
+  assert.deepEqual((await inspect()).diagnostics.map(({ field }) => field), ["screenshot.mobileSrc"]);
+  await sharp({ create: { width: 390, height: 844, channels: 3, background: "#dddddd" } }).png()
+    .toFile(join(root, "src/content/projects/fixture/phone.png"));
+  const valid = await inspect();
+  assert.deepEqual(valid.diagnostics, []);
+  assert.deepEqual(valid.content?.projects[0].screenshot.mobile, { width: 390, height: 844 });
 });

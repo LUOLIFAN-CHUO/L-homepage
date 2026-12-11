@@ -66,21 +66,23 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 | publishedOn | string | 必須・不可 | 実在する `YYYY-MM-DD`、実行開始の JST 日付以下。YAML の日付型への暗黙変換をせず文字列で読む。表示せず並び順に使う | R-10-2 / R-10-4、R-01-3 |
 | projectUrl | string | 必須・不可 | §2 の URL 共通規則。原型の「ソースを見る」に対応するプロジェクトのソース URL | R-03-5 / R-10-9 |
 | technologies | array<string> | 必須・不可 | 1 要素以上、各要素は空でない。登録順で表示。言語により複製しない | R-10-9 |
-| screenshot | object | 必須・不可 | src と alt を持つ。以下の 2 行 | R-10-9 / N-04 |
+| screenshot | object | 必須・不可 | src と alt を持つ。mobileSrc は任意。以下の 3 行 | R-10-9 / N-04 |
 | screenshot.src | string | 必須・不可 | 同じ項目フォルダにある PNG / JPEG / WebP の相対パス。通常ファイルで画像として読めること。外部 URL、絶対パス、フォルダ外への移動、symlink は不可 | R-10-9 |
+| screenshot.mobileSrc | string | 省略可・不可 | スマホ画面のスクリーンショット。書くなら src と同じ制約。S-02 の展示で主のスクリーンショットに重ねる飾りで、代替テキストは持たない | R-10-9 / R-02-7 |
 | screenshot.alt | object<ja,en,zh:string> | 全キー必須・不可 | 各言語で画像内容を説明する非空の文。3 言語で同じ画像を共有 | N-04 / R-05-3 |
-| locales | object<ja,en,zh:object> | 全キー必須・不可 | 下記の名前と一言。未知の言語キーは不可 | R-10-2 / R-05-1 |
+| locales | object<ja,en,zh:object> | 全キー必須・不可 | 下記の名前、一言、要点。未知の言語キーは不可 | R-10-2 / R-05-1 |
 | locales.{lang}.name | string | 各言語必須・不可 | 名前。行見出し・詳細見出し・題名に使う | R-03-2 / R-10-2 |
 | locales.{lang}.tagline | string | 各言語必須・不可 | 一言の説明。一覧・詳細に使う | R-03-2 / R-10-2 |
+| locales.{lang}.points | array<object> | 各言語必須・不可 | 2〜3 要素。各要素は label と text だけを持ち、どちらも空でない文字列。要素の数は 3 言語で同じ。登録順で S-02 の展示に出す | R-10-9 / R-02-7 |
 | body.{lang} | string（派生） | 各言語必須・不可 | 言語節の本文。1 つ以上の非空の文章段落。frontmatter に重複して保存しない | R-03-2 / R-10-2 |
 | sourcePath | string（派生） | 必須・不可 | リポジトリ相対の `src/content/projects/{slug}/index.md`。手で書かない | R-10-3 / N-08 |
 | urls.{lang} | string（派生） | 全キー必須・不可 | ja: `/library/{slug}/`、en: `/en/library/{slug}/`、zh: `/zh/library/{slug}/`。手で書かない | R-03-1 / R-05-5 |
 
 **本文の読み方**: frontmatter の後の区切りは、行全体が `# ja` / `# en` / `# zh` のものに限る。順序違い、重複、最初の区切り前の非空文字は形式エラー。言語節の欠落または空の本文は該当言語の body の不足として報告する。例として英語の節がない場合は `body.en` に `英语正文不能为空。` を出し、ほかの言語を引き続き検査する（AC-10-2）。初版の本文は各節を空行で段落に分け、テキストをエスケープして原型の `.prose` の段落にする。Markdown の見出し・コードブロック・表・リストを別の表示部品として解釈する機能は初版に追加しない。文中の記号は文字として表示する。frontmatter と本文のどちらにもコードを実行する表現を許可しない。
 
-**画像**: 原画像の幅・高さはデコード結果から得る。画像を参照する欄にサイズを重複して手入力しない。16:9 の原型のフレーム内に全体を収め、縦横比を保つ。原画像の縦横比自体は必須条件にしない。公開用には build が参照画像だけを取り込み、レスポンシブな寸法を出す（N-01 / N-04）。
+**画像**: 原画像の幅・高さはデコード結果から得る。画像を参照する欄にサイズを重複して手入力しない。16:9 の原型のフレーム内に全体を収め、縦横比を保つ。原画像の縦横比自体は必須条件にしない。公開用には build が参照画像だけを取り込み、レスポンシブな寸法を出す（N-01 / N-04）。主のスクリーンショットは幅 640 と 1280（原画像がそれより小さければ原画像の幅）の WebP を `/media/{slug}-{幅}.webp` に、スマホ画面は幅 360 までの WebP を `/media/{slug}-mobile.webp` に出す。
 
-**0 件・多件・ソート**: 全項目を公開日の降順、同日はその言語の名前の昇順で表示する。同名・同日なら slug の ASCII 昇順で結果を確定する。名前の比較は `Intl.Collator` に言語 ja / en / zh-Hans と numeric false、sensitivity variant を指定し、ローカルと CI で同じ Node 実行環境を使う。S-01 は先頭 3 件、S-02 は全件、公開日は表示しない。
+**0 件・多件・ソート**: S-01 は全項目を公開日の降順、同日はその言語の名前の昇順で表示する。S-02 は同じ順の先頭 2 件を展示、残りを小さなカードにする。同名・同日なら slug の ASCII 昇順で結果を確定する。名前の比較は `Intl.Collator` に言語 ja / en / zh-Hans と numeric false、sensitivity variant を指定し、ローカルと CI で同じ Node 実行環境を使う。S-01 は先頭 3 件、S-02 は全件、公開日は表示しない。
 
 ### T-02 能力の紹介
 
@@ -170,12 +172,21 @@ locales:
   ja:
     name: サンプル
     tagline: 保存形式を説明する例です。
+    points:
+      - { label: 用途, text: 保存形式を示す }
+      - { label: 言語, text: 三語で同じ個数を書く }
   en:
     name: Sample
     tagline: An example of the storage format.
+    points:
+      - { label: Purpose, text: Shows the storage format }
+      - { label: Languages, text: The same number in all three }
   zh:
     name: 示例
     tagline: 用于说明保存格式的例子。
+    points:
+      - { label: 用途, text: 说明保存格式 }
+      - { label: 语言, text: 三种语言条数相同 }
 ---
 # ja
 ここに本人が確認した日本語の段落を書きます。
@@ -260,7 +271,8 @@ stateDiagram-v2
 |-----------|-------------|------|
 | S-01.E-02 / S-04.E-01、共通著作権 | T-02.displayName。著作権の年は UI の表示値として原型から移植 | F-01 / F-06 |
 | S-01.E-03 / S-04.E-02 | T-02.locales.{lang}.role | F-01 / F-06 |
-| S-01.E-09 / S-02.E-03 と件数・空の表示 | T-01 の並び順、個数、locales.{lang}.name / tagline、kind、urls | F-01 / F-02 |
+| S-01.E-09 と件数・空の表示 | T-01 の並び順、個数、locales.{lang}.name / tagline、kind、urls | F-01 / F-02 |
+| S-02.E-03 / S-02.E-07 | T-01 の並び順、locales.{lang}.name / tagline / points、kind、screenshot（mobileSrc を含む）、technologies の先頭 3 つ、urls | F-02 / R-02-7 |
 | S-03.E-02〜E-09 | T-01.kind / locales / body / screenshot / technologies / projectUrl | F-03 |
 | S-04.E-04 | T-02.skills、登録順 | F-06 |
 | C.E-09 / S-04.E-06 / S-04.E-07 | T-02.links を本書の順序と表示条件で抽出 | F-06 |

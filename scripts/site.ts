@@ -6,7 +6,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { inspectContent } from "../src/content/read.ts";
-import { tokyoDate, type ProjectIdentity, type SiteContent } from "../src/content/model.ts";
+import { mobileShotWidth, screenshotWidths, tokyoDate, type ProjectIdentity, type SiteContent } from "../src/content/model.ts";
 import { loadLocalSettings, pagesSettings, syncBaseline, type Baseline } from "./baseline.ts";
 import { bundleFonts } from "./fonts.ts";
 
@@ -143,11 +143,14 @@ async function stageSite(
   const assets = join(stage, "public", "media");
   await mkdir(assets, { recursive: true });
   await writeFile(join(stage, "site.json"), JSON.stringify(content));
-  for (const { data, image } of projects) {
-    const widths = new Set([Math.min(640, data.screenshot.width), Math.min(1280, data.screenshot.width)]);
-    for (const width of widths) {
+  for (const { data, image, mobileImage } of projects) {
+    for (const width of screenshotWidths(data.screenshot.width)) {
       await sharp(image).autoOrient().resize({ width }).webp({ quality: 84 })
         .toFile(join(assets, `${data.slug}-${width}.webp`));
+    }
+    if (mobileImage && data.screenshot.mobile) {
+      await sharp(mobileImage).autoOrient().resize({ width: Math.min(mobileShotWidth, data.screenshot.mobile.width) })
+        .webp({ quality: 84 }).toFile(join(assets, `${data.slug}-mobile.webp`));
     }
   }
 }

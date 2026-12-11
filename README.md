@@ -27,6 +27,7 @@ npm run preview
 ## 内容を変更する
 
 - プロジェクトは [テンプレート](templates/project.md) から `src/content/projects/<slug>/index.md` を作り、同じフォルダにスクリーンショットを置きます。
+- 各言語に要点（見出しと 1 文）を 2〜3 個書きます。個数は三語でそろえます。ライブラリでは新しい 2 件が大きな展示になり、3 件目からは小さなカードで並びます。スマホ画面の画像（`screenshot.mobileSrc`）は任意です。
 - 紹介は [profile.md](src/content/profile.md) を編集します。三語の内容をそろえ、外部リンクと画像を確認します。
 - 公開後は、プロジェクトの slug、保存先、三語の URL を保ちます。
 

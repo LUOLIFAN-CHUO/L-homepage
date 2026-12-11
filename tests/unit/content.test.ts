@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { projectPath, parseSections, validPublishedOn } from "../../src/content/model.ts";
+import { libraryOrder, projectPath, parseSections, validPublishedOn, type Project } from "../../src/content/model.ts";
 
 test("preserves the three permanent project routes", () => {
   assert.equal(projectPath("ja", "l-homepage"), "/library/l-homepage/");
@@ -18,4 +18,14 @@ test("validates calendar dates and the Tokyo cutoff", () => {
   assert.equal(validPublishedOn("2024-02-29", "2026-12-07"), true);
   assert.equal(validPublishedOn("2025-02-29", "2026-12-07"), false);
   assert.equal(validPublishedOn("2026-12-08", "2026-12-07"), false);
+});
+
+test("shows the newest two projects as exhibits and the rest as cards", () => {
+  const project = (slug: string, publishedOn: string) =>
+    ({ slug, publishedOn, locales: { ja: { name: slug }, en: { name: slug }, zh: { name: slug } } }) as unknown as Project;
+  const projects = [project("old", "2026-01-01"), project("b-same", "2026-02-01"), project("new", "2026-03-01"), project("a-same", "2026-02-01")];
+  const { exhibits, others } = libraryOrder(projects, "ja");
+  assert.deepEqual(exhibits.map(({ slug }) => slug), ["new", "a-same"]);
+  assert.deepEqual(others.map(({ slug }) => slug), ["b-same", "old"]);
+  assert.deepEqual(libraryOrder(projects.slice(0, 1), "ja"), { exhibits: [projects[0]], others: [] });
 });

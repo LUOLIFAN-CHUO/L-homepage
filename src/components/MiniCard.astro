@@ -1,0 +1,23 @@
+---
+import MarkedName from "./MarkedName.astro";
+import { screenshotWidths, type Language, type Project } from "../content/model.ts";
+import { copy } from "../site/copy.ts";
+
+const { project, language, order, elementId } = Astro.props as {
+  project: Project; language: Language; order: number; elementId: string;
+};
+const { name, tagline } = project.locales[language];
+const shot = project.screenshot;
+const width = screenshotWidths(shot.width)[0];
+---
+<li>
+  <a class="mini-card" href={project.urls[language]} data-id={elementId} data-f="F-03" data-slug={project.slug} data-item>
+    <span class="browser-frame mini-thumb">
+      <img src={`/media/${project.slug}-${width}.webp`} width={shot.width} height={shot.height}
+           alt={shot.alt[language]} loading="lazy" decoding="async" />
+    </span>
+    <span class="item-no"><span class="item-order">{String(order).padStart(2, "0")}</span><span class="kind-tag">{copy[language].project}</span></span>
+    <span class="item-name mini-name"><MarkedName name={name} /></span>
+    <span class="mini-tagline">{tagline}</span>
+  </a>
+</li>

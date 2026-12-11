@@ -83,9 +83,9 @@ window.addEventListener("pageswap", (event) => {
   const next = swap.activation?.entry?.url;
   if (!next) return;
   const nextPath = new URL(next).pathname;
-  const row = [...document.querySelectorAll<HTMLAnchorElement>(".item-row")]
-    .find((link) => link.pathname === nextPath);
-  const heading = row?.querySelector<HTMLElement>(".item-name");
+  const link = [...document.querySelectorAll<HTMLAnchorElement>("a[data-slug]")]
+    .find((candidate) => candidate.pathname === nextPath);
+  const heading = link?.closest("[data-item]")?.querySelector<HTMLElement>(".item-name");
   if (heading) {
     heading.style.viewTransitionName = "vt-item-title";
     void swap.viewTransition.finished.finally(() => heading.style.removeProperty("view-transition-name")).catch(() => {});

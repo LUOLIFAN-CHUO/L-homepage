@@ -28,17 +28,20 @@
   --color-text-secondary: #4E473C;
   --color-text-meta: #615949;
   --color-border: #CDBFA2;
+  --color-sunken: #DDCFB1;
   --color-error: #8C1D40;
 
   /* 書体: 見出しは明朝（しっぽり明朝）、本文はゴシック（Zen 角ゴシック New）。中国語の文字は端末の書体で出る */
   --font-heading: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Songti SC", "SimSun", serif;
   --font-body: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 
-  /* 文字の大きさ: 5 段 */
+  /* 文字の大きさ: 7 段。lead と title は S-02 の展示（一言と名前）に使う */
   --text-xs: 13px;
   --text-sm: 15px;
   --text-md: 17px;
+  --text-lead: 21px;
   --text-lg: 26px;
+  --text-title: 34px;
   --text-xl: 64px;
 
   /* 太さ: 3 段 */
@@ -84,7 +87,9 @@
 /* ブレークポイント: 768px 未満をスマホとして扱う（N-03: 幅 390 と 幅 1280） */
 @media (max-width: 767px) {
   :root {
+    --text-lead: 19px;
     --text-lg: 21px;
+    --text-title: 28px;
     --text-xl: 40px;
     --page-pad: 20px;
     --header-h: 56px;
@@ -273,6 +278,61 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
 .notice { padding: var(--space-12) 0; color: var(--color-text-secondary); font-size: var(--text-md); border-top: var(--border); border-bottom: var(--border); }
 @media (max-width: 767px) { .page { padding-block: var(--space-8) var(--space-16); } }
 
+/* 展示: 1 件が 1 段。実際の画面を主役にし、右（偶数番は左）に名前・一言・要点を置く */
+.exhibit-list { border-top: 1px solid var(--color-text-primary); }
+.exhibit { position: relative; display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); column-gap: var(--space-12); align-items: center; padding-block: var(--space-8) var(--space-12); border-bottom: 1px solid var(--color-text-primary); }
+.exhibit.is-flipped { grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr); }
+.exhibit.is-flipped .exhibit-stage { order: 2; }
+.exhibit-stage { position: relative; padding: var(--space-8); background: var(--color-sunken); transition: background var(--duration-fast) var(--ease-out); }
+.exhibit-stage::before { content: ""; position: absolute; inset: 0 auto auto 0; width: var(--space-16); height: var(--space-1); background: var(--color-main-500); }
+.exhibit:hover .exhibit-stage { background: var(--color-border); }
+/* 画面の写しを収める、線だけのブラウザの窓 */
+.browser-frame { display: block; border: 1px solid var(--color-text-primary); background: var(--color-surface); }
+.browser-frame::before { content: ""; display: block; height: 22px; border-bottom: 1px solid var(--color-text-primary);
+  background:
+    radial-gradient(circle at 14px 11px, transparent 3px, var(--color-text-primary) 3.2px 4px, transparent 4.2px),
+    radial-gradient(circle at 28px 11px, transparent 3px, var(--color-text-primary) 3.2px 4px, transparent 4.2px),
+    radial-gradient(circle at 42px 11px, transparent 3px, var(--color-text-primary) 3.2px 4px, transparent 4.2px); }
+.browser-frame img, .browser-frame svg { display: block; width: 100%; height: auto; }
+.exhibit-phone { position: absolute; right: var(--space-3); bottom: calc(var(--space-6) * -1); width: 21%; border: 1.5px solid var(--color-text-primary); border-radius: 18px; overflow: hidden; background: var(--color-surface); }
+.exhibit-phone img, .exhibit-phone svg { display: block; width: 100%; height: auto; }
+.item-no { display: flex; align-items: center; gap: var(--space-3); }
+.item-no::after { content: ""; flex: 1; border-top: var(--border); }
+.item-order { font-family: var(--font-heading); font-size: var(--text-sm); font-weight: var(--font-weight-bold); color: var(--color-main-500); line-height: 1; }
+.exhibit-name { margin-top: var(--space-4); font-size: var(--text-title); }
+.exhibit-tagline { margin-top: var(--space-3); font-family: var(--font-heading); font-size: var(--text-lead); font-weight: var(--font-weight-medium); line-height: 1.65; }
+.exhibit-points { margin: var(--space-6) 0 0; border-top: var(--border); }
+.exhibit-points div { display: grid; grid-template-columns: 5em minmax(0, 1fr); column-gap: var(--space-3); padding-block: var(--space-2); border-bottom: var(--border); font-size: var(--text-sm); line-height: 1.6; }
+.exhibit-points dt { font-size: var(--text-xs); color: var(--color-text-meta); line-height: 1.85; }
+.exhibit-points dd { margin: 0; }
+.exhibit-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3) var(--space-4); margin-top: var(--space-6); }
+/* 押せる範囲を展示の全体に広げる。リンクは 1 件につき 1 つ */
+.exhibit-open::after { content: ""; position: absolute; inset: 0; }
+/* 押している間に拡大率を変えると ::after の基準がボタンに移り、押せる範囲が縮む */
+.exhibit-open:active { scale: none; }
+.exhibit:hover .exhibit-open { background: var(--color-main-700); }
+.exhibit:hover .exhibit-open .arrow { transform: translateX(4px); }
+.exhibit-tech { font-size: var(--text-xs); color: var(--color-text-meta); }
+/* 展示に入らなかった項目: 画面の写し・名前・一言の小さなカード */
+.more { padding-top: var(--space-8); }
+.more-title { padding-bottom: var(--space-6); font-family: var(--font-heading); font-size: var(--text-lead); font-weight: var(--font-weight-bold); line-height: var(--leading-heading); }
+.mini-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8) var(--space-6); }
+.mini-card { display: grid; align-content: start; }
+.mini-card .item-no { margin-top: var(--space-4); }
+.mini-name { margin-top: var(--space-2); font-size: var(--text-lead); }
+.mini-tagline { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-text-secondary); line-height: 1.7; }
+.mini-thumb { transition: border-color var(--duration-fast) var(--ease-out); }
+.mini-card:hover .mini-thumb { border-color: var(--color-main-700); }
+.mini-card:hover .mini-name { color: var(--color-main-700); }
+.mini-card:active .mini-name { color: var(--color-main-900); }
+@media (max-width: 767px) {
+  .exhibit, .exhibit.is-flipped { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-8); padding-block: var(--space-6) var(--space-8); }
+  .exhibit.is-flipped .exhibit-stage { order: 0; }
+  .exhibit-stage { padding: var(--space-4); }
+  .exhibit-phone { right: var(--space-2); width: 24%; border-radius: 12px; }
+  .mini-list { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* ---------- S-03 項目の詳細 ---------- */
 .detail-back { margin-bottom: var(--space-6); }
 .detail-head { display: grid; row-gap: var(--space-4); padding-bottom: var(--space-12); }
@@ -418,8 +478,12 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
         <h1 class="page-title" data-id="S-02.E-01" data-t="library_title"></h1>
         <p class="page-count" id="lib-count" data-id="S-02.E-02"></p>
       </div>
-      <ul class="item-list rise" id="lib-list" data-id="S-02.E-03" data-f="F-02"></ul>
+      <ul class="exhibit-list rise" id="lib-list" data-id="S-02.E-03" data-f="F-02"></ul>
       <p class="notice rise" id="lib-empty" data-id="S-02.E-04" data-t="library_empty" hidden></p>
+      <div class="more rise" id="lib-more" data-id="S-02.E-05" hidden>
+        <h2 class="more-title" data-id="S-02.E-06" data-t="more"></h2>
+        <ul class="mini-list" id="lib-mini" data-id="S-02.E-07" data-f="F-02"></ul>
+      </div>
     </div>
   </section>
 
@@ -515,29 +579,29 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
    ダミーデータ。本番では内容ファイル（Markdown）から読む。
    ============================================================ */
 const UI = {
-  ja: { contact: "連絡先", nav_home: "ホーム", mail: "メール", nav_library: "ライブラリ", nav_about: "紹介", role: "フルスタックエンジニア", entry_desc: "作ったものと、整理した技術を置くライブラリです。", see_library: "ライブラリをすべて見る", read_about: "紹介を読む", latest_heading: "最新の項目", library_title: "ライブラリ", library_empty: "まだ項目がありません。", count: n => `全 ${n} 件`, back_library: "ライブラリへ戻る", tech_heading: "使った技術", project_link: "ソースを見る", skills_heading: "得意な技術", links_heading: "リンク", resume: "web 履歴書", resume_cta: "web 履歴書を見る", footer_note: "L-ibrary", kind: { skill: "Skill", note: "技術ノート", project: "プロジェクト" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "ライブラリ — L-ibrary", "S-04": "紹介: LUO Lifan — L-ibrary" } },
-  en: { contact: "Contact", nav_home: "Home", mail: "Email", nav_library: "Library", nav_about: "About", role: "Full-stack engineer", entry_desc: "A library of things I have built and techniques I have sorted out.", see_library: "Browse the library", read_about: "About me", latest_heading: "LATEST", library_title: "Library", library_empty: "No items yet.", count: n => n === 1 ? "1 item" : `${n} items`, back_library: "Back to the library", tech_heading: "BUILT WITH", project_link: "View source", skills_heading: "SKILLS", links_heading: "LINKS", resume: "Résumé", resume_cta: "Open my résumé", footer_note: "L-ibrary", kind: { skill: "Skill", note: "Note", project: "Project" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "Library — L-ibrary", "S-04": "About: LUO Lifan — L-ibrary" } },
-  zh: { contact: "联系我", nav_home: "首页", mail: "邮箱", nav_library: "库", nav_about: "介绍", role: "全栈工程师", entry_desc: "这里放着我做过的东西，和整理过的技术。", see_library: "查看全部", read_about: "关于我", latest_heading: "最新条目", library_title: "库", library_empty: "还没有条目。", count: n => `共 ${n} 项`, back_library: "返回库", tech_heading: "使用的技术", project_link: "查看源码", skills_heading: "擅长的技术", links_heading: "链接", resume: "网页简历", resume_cta: "查看网页简历", footer_note: "L-ibrary", kind: { skill: "Skill", note: "技术笔记", project: "项目" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "库 — L-ibrary", "S-04": "介绍: LUO Lifan — L-ibrary" } }
+  ja: { contact: "連絡先", nav_home: "ホーム", mail: "メール", nav_library: "ライブラリ", nav_about: "紹介", role: "フルスタックエンジニア", entry_desc: "作ったものと、整理した技術を置くライブラリです。", see_library: "ライブラリをすべて見る", read_about: "紹介を読む", latest_heading: "最新の項目", library_title: "ライブラリ", library_empty: "まだ項目がありません。", open: "このプロジェクトを見る", more: "ほかのプロジェクト", count: n => `全 ${n} 件`, back_library: "ライブラリへ戻る", tech_heading: "使った技術", project_link: "ソースを見る", skills_heading: "得意な技術", links_heading: "リンク", resume: "web 履歴書", resume_cta: "web 履歴書を見る", footer_note: "L-ibrary", kind: { skill: "Skill", note: "技術ノート", project: "プロジェクト" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "ライブラリ — L-ibrary", "S-04": "紹介: LUO Lifan — L-ibrary" } },
+  en: { contact: "Contact", nav_home: "Home", mail: "Email", nav_library: "Library", nav_about: "About", role: "Full-stack engineer", entry_desc: "A library of things I have built and techniques I have sorted out.", see_library: "Browse the library", read_about: "About me", latest_heading: "LATEST", library_title: "Library", library_empty: "No items yet.", open: "View this project", more: "More projects", count: n => n === 1 ? "1 item" : `${n} items`, back_library: "Back to the library", tech_heading: "BUILT WITH", project_link: "View source", skills_heading: "SKILLS", links_heading: "LINKS", resume: "Résumé", resume_cta: "Open my résumé", footer_note: "L-ibrary", kind: { skill: "Skill", note: "Note", project: "Project" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "Library — L-ibrary", "S-04": "About: LUO Lifan — L-ibrary" } },
+  zh: { contact: "联系我", nav_home: "首页", mail: "邮箱", nav_library: "库", nav_about: "介绍", role: "全栈工程师", entry_desc: "这里放着我做过的东西，和整理过的技术。", see_library: "查看全部", read_about: "关于我", latest_heading: "最新条目", library_title: "库", library_empty: "还没有条目。", open: "看这个项目", more: "更多项目", count: n => `共 ${n} 项`, back_library: "返回库", tech_heading: "使用的技术", project_link: "查看源码", skills_heading: "擅长的技术", links_heading: "链接", resume: "网页简历", resume_cta: "查看网页简历", footer_note: "L-ibrary", kind: { skill: "Skill", note: "技术笔记", project: "项目" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "库 — L-ibrary", "S-04": "介绍: LUO Lifan — L-ibrary" } }
 };
 
 const ITEMS = [
   { slug: "l-homepage", kind: "project", date: "2027-01-20", link: "https://github.com/example/l-homepage", tech: ["Astro", "TypeScript", "React", "Tailwind CSS"],
-    ja: { name: "L-homepage", tagline: "このサイト自身。Skill、技術ノート、プロジェクトを 1 件ずつ置いていくライブラリ。", body: ["このサイト自身です。作った Skill、技術ノート、プロジェクトを 1 件ずつ置いていくライブラリとして作りました。", "内容は Markdown ファイルで持ち、公開のたびに全件を検査します。日本語・英語・中国語のどれかが欠けている項目は公開されません。", "見た目は既製の部品キットを使わず、色・書体・余白・動きを自分で決めています。"] },
-    en: { name: "L-homepage", tagline: "This site itself: a library where skills, notes and projects are added one at a time.", body: ["This is the site you are reading. I built it as a library where my skills, technical notes and projects are added one at a time.", "Content lives in Markdown files and every entry is checked on each publish. An entry missing Japanese, English or Chinese is not published.", "The look uses no ready-made component kit. Colour, type, spacing and motion are my own decisions."] },
-    zh: { name: "L-homepage", tagline: "就是这个网站本身：一个把 Skill、技术笔记和项目一件一件放进去的库。", body: ["就是你正在看的这个网站。我把它做成一个库，把做过的 Skill、技术笔记和项目一件一件放进来。", "内容以 Markdown 文件保存，每次发布都会检查全部条目。日语、英语、中文缺任何一种的条目不会被发布。", "界面没有用现成的组件库，颜色、字体、间距和动效都是自己定的。"] } },
+    ja: { name: "L-homepage", tagline: "このサイト自身。Skill、技術ノート、プロジェクトを 1 件ずつ置いていくライブラリ。", points: [{ label: "言語", text: "日本語を入口に、英語・中国語へ切り替えられる" }, { label: "内容", text: "項目ごとの三語の説明と画像を Git で管理" }, { label: "公開", text: "検査に通った版だけを自動で公開" }], body: ["このサイト自身です。作った Skill、技術ノート、プロジェクトを 1 件ずつ置いていくライブラリとして作りました。", "内容は Markdown ファイルで持ち、公開のたびに全件を検査します。日本語・英語・中国語のどれかが欠けている項目は公開されません。", "見た目は既製の部品キットを使わず、色・書体・余白・動きを自分で決めています。"] },
+    en: { name: "L-homepage", tagline: "This site itself: a library where skills, notes and projects are added one at a time.", points: [{ label: "Languages", text: "Opens in Japanese, with English and Chinese one click away" }, { label: "Content", text: "Each project\u2019s three translations and screenshot live in Git" }, { label: "Publishing", text: "Only versions that pass the checks go live, automatically" }], body: ["This is the site you are reading. I built it as a library where my skills, technical notes and projects are added one at a time.", "Content lives in Markdown files and every entry is checked on each publish. An entry missing Japanese, English or Chinese is not published.", "The look uses no ready-made component kit. Colour, type, spacing and motion are my own decisions."] },
+    zh: { name: "L-homepage", tagline: "就是这个网站本身：一个把 Skill、技术笔记和项目一件一件放进去的库。", points: [{ label: "语言", text: "默认日语，可以切换到英语和中文" }, { label: "内容", text: "每个项目的三语介绍和截图都放在 Git 里" }, { label: "发布", text: "只有通过检查的版本才会自动上线" }], body: ["就是你正在看的这个网站。我把它做成一个库，把做过的 Skill、技术笔记和项目一件一件放进来。", "内容以 Markdown 文件保存，每次发布都会检查全部条目。日语、英语、中文缺任何一种的条目不会被发布。", "界面没有用现成的组件库，颜色、字体、间距和动效都是自己定的。"] } },
   /* 以下は「将来の姿」を見るためのダミー。1 周目では作らない種類を含む */
   { slug: "l-commit", kind: "skill", date: "2027-04-12", dummy: true,
-    ja: { name: "L-commit", tagline: "変更の差分から、コミットメッセージの案を作る Skill。", body: ["（ダミー）Skill の詳細は 2 周目で設計します。"] },
-    en: { name: "L-commit", tagline: "A skill that drafts a commit message from the diff.", body: ["(Dummy) The skill detail screen is designed in the second iteration."] },
-    zh: { name: "L-commit", tagline: "根据改动的差异起草提交信息的 Skill。", body: ["（示例）Skill 的详情在第 2 轮设计。"] } },
+    ja: { name: "L-commit", tagline: "変更の差分から、コミットメッセージの案を作る Skill。", points: [{ label: "入力", text: "（ダミー）ステージした差分" }, { label: "出力", text: "（ダミー）コミットメッセージの案" }], body: ["（ダミー）Skill の詳細は 2 周目で設計します。"] },
+    en: { name: "L-commit", tagline: "A skill that drafts a commit message from the diff.", points: [{ label: "Input", text: "(Dummy) The staged diff" }, { label: "Output", text: "(Dummy) A draft commit message" }], body: ["(Dummy) The skill detail screen is designed in the second iteration."] },
+    zh: { name: "L-commit", tagline: "根据改动的差异起草提交信息的 Skill。", points: [{ label: "输入", text: "（示例）暂存的差异" }, { label: "输出", text: "（示例）提交信息的草稿" }], body: ["（示例）Skill 的详情在第 2 轮设计。"] } },
   { slug: "astro-content-check", kind: "note", date: "2027-03-08", dummy: true,
-    ja: { name: "Astro の内容コレクションで検査を書く", tagline: "内容ファイルの決まりをスキーマにして、公開の前に落とす。", body: ["（ダミー）技術ノートの詳細は 2 周目以降で設計します。"] },
-    en: { name: "Validating content with Astro content collections", tagline: "Turn the rules for content files into a schema and fail before publishing.", body: ["(Dummy) The note detail screen is designed in a later iteration."] },
-    zh: { name: "用 Astro 的内容集合写检查", tagline: "把内容文件的规则写成 schema，在发布之前拦下来。", body: ["（示例）技术笔记的详情在之后的轮次设计。"] } },
+    ja: { name: "Astro の内容コレクションで検査を書く", tagline: "内容ファイルの決まりをスキーマにして、公開の前に落とす。", points: [{ label: "対象", text: "（ダミー）内容ファイルの決まり" }, { label: "方法", text: "（ダミー）スキーマで公開前に止める" }], body: ["（ダミー）技術ノートの詳細は 2 周目以降で設計します。"] },
+    en: { name: "Validating content with Astro content collections", tagline: "Turn the rules for content files into a schema and fail before publishing.", points: [{ label: "Topic", text: "(Dummy) Rules for content files" }, { label: "Method", text: "(Dummy) Fail before publishing with a schema" }], body: ["(Dummy) The note detail screen is designed in a later iteration."] },
+    zh: { name: "用 Astro 的内容集合写检查", tagline: "把内容文件的规则写成 schema，在发布之前拦下来。", points: [{ label: "对象", text: "（示例）内容文件的规则" }, { label: "方法", text: "（示例）用 schema 在发布前拦下" }], body: ["（示例）技术笔记的详情在之后的轮次设计。"] } },
   { slug: "l-review", kind: "skill", date: "2027-02-15", dummy: true,
-    ja: { name: "L-review", tagline: "プルリクエストを出す前に、差分をひととおり読むための Skill。", body: ["（ダミー）Skill の詳細は 2 周目で設計します。"] },
-    en: { name: "L-review", tagline: "A skill for reading through the whole diff before opening a pull request.", body: ["(Dummy) The skill detail screen is designed in the second iteration."] },
-    zh: { name: "L-review", tagline: "在提交合并请求之前，把差异通读一遍的 Skill。", body: ["（示例）Skill 的详情在第 2 轮设计。"] } }
+    ja: { name: "L-review", tagline: "プルリクエストを出す前に、差分をひととおり読むための Skill。", points: [{ label: "使う時", text: "（ダミー）プルリクエストを出す前" }, { label: "出力", text: "（ダミー）読むべき差分の一覧" }], body: ["（ダミー）Skill の詳細は 2 周目で設計します。"] },
+    en: { name: "L-review", tagline: "A skill for reading through the whole diff before opening a pull request.", points: [{ label: "When", text: "(Dummy) Before opening a pull request" }, { label: "Output", text: "(Dummy) A list of diffs to read" }], body: ["(Dummy) The skill detail screen is designed in the second iteration."] },
+    zh: { name: "L-review", tagline: "在提交合并请求之前，把差异通读一遍的 Skill。", points: [{ label: "时机", text: "（示例）提交合并请求之前" }, { label: "输出", text: "（示例）需要读的差异列表" }], body: ["（示例）Skill 的详情在第 2 轮设计。"] } }
 ];
 
 const ABOUT = {
@@ -596,6 +660,41 @@ function rowHtml(item, idPrefix, i) {
     <span class="item-arrow" aria-hidden="true">→</span></a></li>`;
 }
 
+/* S-02 の展示と小さなカード。画面の写しは模擬画像。ダミーの項目には名前だけの仮の画面を出す */
+function plateSvg(item) {
+  if (item.slug === "l-homepage") return SHOT;
+  return `<svg viewBox="0 0 1600 900" role="img" aria-label="${esc(item[state.lang].name)}（ダミーの画面）"><rect width="1600" height="900" fill="#EADFC8"/>
+    <text x="96" y="420" font-family="serif" font-size="64" fill="#1C1A17">${esc(item[state.lang].name)}</text>
+    <text x="96" y="500" font-family="sans-serif" font-size="32" fill="#615949">（ダミー）</text></svg>`;
+}
+const PHONE = `<svg viewBox="0 0 390 844" aria-hidden="true"><rect width="390" height="844" fill="#EADFC8"/>
+  <text x="24" y="250" font-family="serif" font-weight="700" font-size="120" fill="#AE3419">L-</text><text x="150" y="236" font-family="serif" font-size="52" fill="#1C1A17">ibrary</text>
+  <rect x="24" y="560" width="342" height="1" fill="#CDBFA2"/><text x="24" y="610" font-family="serif" font-size="30" fill="#1C1A17">L-homepage</text><rect x="24" y="650" width="342" height="1" fill="#CDBFA2"/></svg>`;
+const no = n => String(n).padStart(2, "0");
+function exhibitHtml(item, i) {
+  const c = item[state.lang];
+  return `<li><article class="exhibit${(i + 1) % 2 === 0 ? " is-flipped" : ""}" data-id="S-02.E-03.${i + 1}" data-item data-slug="${item.slug}">
+    <div class="exhibit-stage"><div class="browser-frame">${plateSvg(item)}</div>${item.slug === "l-homepage" ? `<div class="exhibit-phone">${PHONE}</div>` : ""}</div>
+    <div class="exhibit-info">
+      <p class="item-no"><span class="item-order">${no(i + 1)}</span><span class="kind-tag">${t().kind[item.kind]}</span></p>
+      <h2 class="item-name exhibit-name"${item.slug === state.vtSlug ? ' style="view-transition-name: vt-item-title"' : ""}>${markName(c.name)}</h2>
+      <p class="exhibit-tagline">${esc(c.tagline)}</p>
+      <dl class="exhibit-points">${c.points.map(p => `<div><dt>${esc(p.label)}</dt><dd>${esc(p.text)}</dd></div>`).join("")}</dl>
+      <div class="exhibit-foot">
+        <a class="btn-primary exhibit-open" href="${hashFor("S-03", item.slug, state.lang)}" data-f="F-03" data-slug="${item.slug}"><span>${t().open}</span><span class="arrow" aria-hidden="true">→</span></a>
+        <p class="exhibit-tech">${(item.tech || []).slice(0, 3).join(" · ")}</p>
+      </div>
+    </div></article></li>`;
+}
+function miniHtml(item, i, offset) {
+  const c = item[state.lang];
+  return `<li><a class="mini-card" href="${hashFor("S-03", item.slug, state.lang)}" data-id="S-02.E-07.${i + 1}" data-f="F-03" data-slug="${item.slug}" data-item>
+    <span class="browser-frame mini-thumb">${plateSvg(item)}</span>
+    <span class="item-no"><span class="item-order">${no(offset + i + 1)}</span><span class="kind-tag">${t().kind[item.kind]}</span></span>
+    <span class="item-name mini-name"${item.slug === state.vtSlug ? ' style="view-transition-name: vt-item-title"' : ""}>${markName(c.name)}</span>
+    <span class="mini-tagline">${esc(c.tagline)}</span></a></li>`;
+}
+
 /* 細い線で引いた「L-」の図面。入口と、項目の詳細のスクリーンショット（仮）で使う */
 const ART_VIEWBOX = "-112.4 -366 780 483.4";
 const ART = '<g class="art-wash"><polygon class="wash" points="0,0 47.6,27.5 47.6,-245.3 0,-272.8"/><polygon class="wash" points="198.1,-228.8 245.8,-201.3 245.8,-240.9 198.1,-268.4"/><polygon class="wash" points="-72.4,13.2 45.7,81.4 45.7,70.4 -72.4,2.2"/><polygon class="wash wash-top" points="0,-272.8 47.6,-245.3 97.2,-273.9 49.5,-301.4"/><polygon class="wash wash-top" points="198.1,-268.4 245.8,-240.9 352.5,-302.5 304.8,-330"/></g><g class="art-faint ln-c"><line x1="434.4" y1="-154" x2="998.4" y2="-479.6" pathLength="1"/><line x1="41.9" y1="140.8" x2="1047.9" y2="-440" pathLength="1"/><line x1="293.4" y1="70.4" x2="1112.7" y2="-402.6" pathLength="1"/><line x1="316.3" y1="-222.2" x2="880.2" y2="-547.8" pathLength="1"/><line x1="30.5" y1="-235.4" x2="47.6" y2="-245.3" pathLength="1"/><line x1="97.2" y1="-273.9" x2="131.5" y2="-293.7" pathLength="1"/><line x1="47.6" y1="-245.3" x2="47.6" y2="-267.3" pathLength="1"/><line x1="97.2" y1="-273.9" x2="97.2" y2="-295.9" pathLength="1"/><line x1="226.7" y1="-229.9" x2="245.8" y2="-240.9" pathLength="1"/><line x1="352.5" y1="-302.5" x2="398.2" y2="-328.9" pathLength="1"/><line x1="226.7" y1="-190.3" x2="245.8" y2="-201.3" pathLength="1"/><line x1="352.5" y1="-262.9" x2="383" y2="-280.5" pathLength="1"/><line x1="282" y1="-343.2" x2="304.8" y2="-330" pathLength="1"/><line x1="352.5" y1="-302.5" x2="371.5" y2="-291.5" pathLength="1"/><line x1="-22.9" y1="-286" x2="0" y2="-272.8" pathLength="1"/><line x1="47.6" y1="-245.3" x2="66.7" y2="-234.3" pathLength="1"/><line x1="11.4" y1="90.2" x2="45.7" y2="70.4" pathLength="1"/><line x1="-99.1" y1="-13.2" x2="-72.4" y2="2.2" pathLength="1"/><line x1="45.7" y1="70.4" x2="76.2" y2="88" pathLength="1"/></g><g class="art-dim ln-c"><line x1="24" y1="41.1" x2="24" y2="-231.7" pathLength="1"/><line x1="17.9" y1="51.7" x2="30.1" y2="30.6" pathLength="1"/><line x1="17.9" y1="-221.1" x2="30.1" y2="-242.2" pathLength="1"/><line x1="41.9" y1="-242" x2="15.2" y2="-226.6" pathLength="1"/><line x1="41.9" y1="30.8" x2="15.2" y2="46.2" pathLength="1"/><line x1="70.9" y1="40.9" x2="375.7" y2="-135.1" pathLength="1"/><line x1="58.7" y1="40.9" x2="83.1" y2="40.9" pathLength="1"/><line x1="52.2" y1="30.1" x2="78.5" y2="45.3" pathLength="1"/><line x1="218.7" y1="-51.5" x2="243.1" y2="-51.5" pathLength="1"/><line x1="212.2" y1="-62.3" x2="238.5" y2="-47.1" pathLength="1"/><line x1="256.8" y1="-73.5" x2="281.2" y2="-73.5" pathLength="1"/><line x1="250.4" y1="-84.3" x2="276.6" y2="-69.1" pathLength="1"/><line x1="363.5" y1="-135.1" x2="387.9" y2="-135.1" pathLength="1"/><line x1="357" y1="-145.9" x2="383.3" y2="-130.7" pathLength="1"/></g><g class="art-line ln-c"><line x1="-72.4" y1="13.2" x2="45.7" y2="81.4" pathLength="1"/><line x1="-72.4" y1="2.2" x2="45.7" y2="70.4" pathLength="1"/><line x1="316.3" y1="-222.2" x2="434.4" y2="-154" pathLength="1"/><line x1="-72.4" y1="2.2" x2="0.5" y2="-39.9" pathLength="1"/><line x1="175.4" y1="-140.9" x2="236.9" y2="-176.4" pathLength="1"/><line x1="246.6" y1="-182" x2="304.9" y2="-215.7" pathLength="1"/><line x1="314.7" y1="-221.3" x2="316.3" y2="-222.2" pathLength="1"/><line x1="45.7" y1="81.4" x2="434.4" y2="-143" pathLength="1"/><line x1="45.7" y1="70.4" x2="434.4" y2="-154" pathLength="1"/><line x1="-72.4" y1="13.2" x2="-72.4" y2="2.2" pathLength="1"/><line x1="45.7" y1="81.4" x2="45.7" y2="70.4" pathLength="1"/><line x1="434.4" y1="-143" x2="434.4" y2="-154" pathLength="1"/></g><g class="art-line ln-b"><line x1="198.1" y1="-228.8" x2="245.8" y2="-201.3" pathLength="1"/><line x1="198.1" y1="-268.4" x2="245.8" y2="-240.9" pathLength="1"/><line x1="304.8" y1="-330" x2="352.5" y2="-302.5" pathLength="1"/><line x1="198.1" y1="-268.4" x2="304.8" y2="-330" pathLength="1"/><line x1="245.8" y1="-201.3" x2="352.5" y2="-262.9" pathLength="1"/><line x1="245.8" y1="-240.9" x2="352.5" y2="-302.5" pathLength="1"/><line x1="198.1" y1="-228.8" x2="198.1" y2="-268.4" pathLength="1"/><line x1="245.8" y1="-201.3" x2="245.8" y2="-240.9" pathLength="1"/><line x1="352.5" y1="-262.9" x2="352.5" y2="-302.5" pathLength="1"/><line x1="236.3" y1="-111.8" x2="241.2" y2="-108.9" pathLength="1"/><line x1="241.2" y1="-108.9" x2="246.2" y2="-111.8" pathLength="1"/><line x1="236.3" y1="-111.8" x2="236.3" y2="-206.6" pathLength="1"/><line x1="241.2" y1="-108.9" x2="241.2" y2="-203.8" pathLength="1"/><line x1="246.2" y1="-111.8" x2="246.2" y2="-201.4" pathLength="1"/><line x1="304.5" y1="-151.1" x2="309.4" y2="-148.3" pathLength="1"/><line x1="309.4" y1="-148.3" x2="314.4" y2="-151.1" pathLength="1"/><line x1="304.5" y1="-151.1" x2="304.5" y2="-235" pathLength="1"/><line x1="309.4" y1="-148.3" x2="309.4" y2="-237.9" pathLength="1"/><line x1="314.4" y1="-151.1" x2="314.4" y2="-240.8" pathLength="1"/></g><g class="art-line ln-a"><line x1="47.6" y1="27.5" x2="207.7" y2="-64.9" pathLength="1"/><line x1="0" y1="0" x2="47.6" y2="27.5" pathLength="1"/><line x1="207.7" y1="-64.9" x2="207.7" y2="-122.1" pathLength="1"/><line x1="207.7" y1="-122.1" x2="97.2" y2="-58.3" pathLength="1"/><line x1="160" y1="-149.6" x2="97" y2="-113.2" pathLength="1"/><line x1="160" y1="-149.6" x2="207.7" y2="-122.1" pathLength="1"/><line x1="97.2" y1="-58.3" x2="97.2" y2="-273.9" pathLength="1"/><line x1="97.2" y1="-273.9" x2="47.6" y2="-245.3" pathLength="1"/><line x1="49.5" y1="-301.4" x2="0" y2="-272.8" pathLength="1"/><line x1="49.5" y1="-301.4" x2="97.2" y2="-273.9" pathLength="1"/><line x1="47.6" y1="-245.3" x2="47.6" y2="27.5" pathLength="1"/><line x1="0" y1="-272.8" x2="0" y2="0" pathLength="1"/><line x1="0" y1="-272.8" x2="47.6" y2="-245.3" pathLength="1"/></g>';
@@ -644,9 +743,12 @@ function render() {
 
   /* S-02 */
   document.getElementById("lib-count").textContent = items.length ? L.count(items.length) : "";
-  document.getElementById("lib-list").innerHTML = items.map((it, i) => rowHtml(it, "S-02.E-03", i)).join("");
+  const exhibits = items.slice(0, 2), others = items.slice(2);
+  document.getElementById("lib-list").innerHTML = exhibits.map(exhibitHtml).join("");
   document.getElementById("lib-list").hidden = items.length === 0;
   document.getElementById("lib-empty").hidden = items.length !== 0;
+  document.getElementById("lib-mini").innerHTML = others.map((it, i) => miniHtml(it, i, exhibits.length)).join("");
+  document.getElementById("lib-more").hidden = others.length === 0;
 
   /* S-03 */
   const item = ITEMS.find(i => i.slug === state.slug) || ITEMS[0];
@@ -751,7 +853,7 @@ function route() {
   booted = true; skipTransition = false;
   if (plain) { apply(); return; }
   document.querySelectorAll(".screen.is-active .item-name").forEach(el => {
-    el.style.viewTransitionName = el.closest(".item-row").dataset.slug === shared ? "vt-item-title" : "";
+    el.style.viewTransitionName = el.closest(".item-row, [data-item]").dataset.slug === shared ? "vt-item-title" : "";
   });
   document.documentElement.dataset.vt = sameScreen ? "lang" : "nav";
   document.startViewTransition(apply);

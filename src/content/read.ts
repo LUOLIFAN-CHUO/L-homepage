@@ -4,8 +4,8 @@ import { dirname, extname, join, posix } from "node:path";
 import sharp from "sharp";
 import { isAlias, parseDocument, visit } from "yaml";
 import {
-  identity, languages, localized, parseSections, slugPattern, validPublishedOn,
-  type Profile, type Project, type ProjectIdentity, type SiteContent,
+  identity, languages, localized, parseSections, pointRange, slugPattern, validPublishedOn,
+  type Profile, type Project, type ProjectIdentity, type ProjectPoint, type SiteContent,
 } from "./model.ts";
 
 type Fields = Record<string, unknown>;
@@ -18,6 +18,7 @@ export interface Diagnostic {
 interface ContentProject {
   data: Project;
   image: Buffer;
+  mobileImage?: Buffer;
 }
 
 const formatError = "内容格式无法解析。";
@@ -157,14 +158,35 @@ async function readProject(
   const projectUrl = v.url(raw.projectUrl, "projectUrl", "项目链接");
   const technologies = v.strings(raw.technologies, "technologies", "使用的技术");
   const rawLocales = v.object(raw.locales, "locales", languages, "语言内容");
+  const pointCounts = new Set<number>();
   const locales = localized((language) => {
     const path = `locales.${language}`;
-    const entry = rawLocales && v.object(rawLocales[language], path, ["name", "tagline"], `${languageLabels[language]}语言内容`);
+    const entry = rawLocales && v.object(rawLocales[language], path, ["name", "tagline", "points"], `${languageLabels[language]}语言内容`);
+    const label = `${languageLabels[language]}要点`;
+    const count = `${label}需要 ${pointRange.min} 到 ${pointRange.max} 条。`;
+    let points: ProjectPoint[] = [];
+    if (entry) {
+      if (entry.points === undefined) v.issue(`${path}.points`, count);
+      else {
+        const list = v.array(entry.points, `${path}.points`);
+        if (list && (list.length < pointRange.min || list.length > pointRange.max)) v.issue(`${path}.points`, count);
+        else if (list) pointCounts.add(list.length);
+        points = list?.flatMap((value, index) => {
+          const item = v.object(value, `${path}.points[${index}]`, ["label", "text"], label);
+          return item ? [{
+            label: v.string(item.label, `${path}.points[${index}].label`, `${label}的标题`),
+            text: v.string(item.text, `${path}.points[${index}].text`, `${label}的内容`),
+          }] : [];
+        }) ?? [];
+      }
+    }
     return {
       name: entry ? v.string(entry.name, `${path}.name`, `${languageLabels[language]}名称`) : "",
       tagline: entry ? v.string(entry.tagline, `${path}.tagline`, `${languageLabels[language]}简介`) : "",
+      points,
     };
   });
+  if (pointCounts.size > 1) v.issue("locales", "三种语言的要点条数必须相同。");
 
   const sections = parseSections(text);
   if (!sections) v.issue("$format", formatError);
@@ -172,7 +194,7 @@ async function readProject(
     sections ? v.string(sections[language], `body.${language}`, `${languageLabels[language]}正文`) : "");
 
   if (raw.screenshot === undefined) v.issue("screenshot.src", "缺少可读取的项目截图：未指定。");
-  const screenshot = raw.screenshot === undefined ? undefined : v.object(raw.screenshot, "screenshot", ["src", "alt"]);
+  const screenshot = raw.screenshot === undefined ? undefined : v.object(raw.screenshot, "screenshot", ["src", "mobileSrc", "alt"]);
   const alt = screenshot && v.object(screenshot.alt, "screenshot.alt", languages, "截图说明");
   const descriptions = localized((language) =>
     alt ? v.string(alt[language], `screenshot.alt.${language}`, `${languageLabels[language]}截图说明`) : "");
@@ -188,12 +210,26 @@ async function readProject(
       v.issue("screenshot.src", `缺少可读取的项目截图：${imagePath}。`);
     }
   }
+  let mobile: Awaited<ReturnType<typeof readImage>> | undefined;
+  if (screenshot && screenshot.mobileSrc !== undefined) {
+    const mobilePath = v.string(screenshot.mobileSrc, "screenshot.mobileSrc", "手机截图", "缺少可读取的手机截图：未指定。");
+    if (mobilePath) {
+      try {
+        if (mobilePath !== screenshot.mobileSrc) throw new Error();
+        mobile = await readImage(root, file, mobilePath);
+      } catch {
+        v.issue("screenshot.mobileSrc", `缺少可读取的手机截图：${mobilePath}。`);
+      }
+    }
+  }
   if (diagnostics.length !== before || !decoded) return;
   const { image, width, height } = decoded;
   return {
     data: { ...identity(slug), publishedOn, projectUrl, technologies, locales, body,
-      screenshot: { alt: descriptions, width, height } },
+      screenshot: { alt: descriptions, width, height,
+        ...(mobile ? { mobile: { width: mobile.width, height: mobile.height } } : {}) } },
     image,
+    mobileImage: mobile?.image,
   };
 }
 
@@ -316,6 +352,7 @@ export async function inspectContent(root: string, today: string, published: Pro
     if (project) {
       projects.push(project);
       addHash(project.data.slug, project.image);
+      if (project.mobileImage) addHash(`${project.data.slug}:mobile`, project.mobileImage);
     }
   }
   for (const [slug, claims] of slugClaims) {
