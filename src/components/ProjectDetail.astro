@@ -37,7 +37,12 @@ const file = (width: number) => `/media/${project.slug}-${width}.webp`;
           <ul class="chip-list" data-id="S-03.E-08">{project.technologies.map((tech) => <li class="tech-chip">{tech}</li>)}</ul>
         </div>
         <div class="side-block">
-          <a class="btn-primary" data-id="S-03.E-09" data-f="F-03" href={project.projectUrl} {...externalTarget(project.projectUrl)}>
+          {project.liveUrl && (
+            <a class="btn-primary" data-id="S-03.E-12" data-f="F-03" href={project.liveUrl} {...externalTarget(project.liveUrl)}>
+              <span>{text.live}</span><span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          )}
+          <a class={project.liveUrl ? "text-link" : "btn-primary"} data-id="S-03.E-09" data-f="F-03" href={project.projectUrl} {...externalTarget(project.projectUrl)}>
             <span>{text.source}</span><span class="arrow" aria-hidden="true">↗</span>
           </a>
         </div>

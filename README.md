@@ -1,6 +1,6 @@
 # L-ibrary
 
-LUO Lifan の個人サイト。日本語・英語・中国語で、作ったプロジェクトと得意な技術を紹介します。
+LUO Lifan の個人サイト。日本語・英語・中国語で、作ったプロジェクトと、履歴と資格を紹介します。
 
 - [サイト](https://l-ibrary.pages.dev/)
 - [実装仕様](SPEC.md)
@@ -27,8 +27,8 @@ npm run preview
 ## 内容を変更する
 
 - プロジェクトは [テンプレート](templates/project.md) から `src/content/projects/<slug>/index.md` を作り、同じフォルダにスクリーンショットを置きます。
-- 各言語に要点（見出しと 1 文）を 2〜3 個書きます。個数は三語でそろえます。ライブラリでは新しい 2 件が大きな展示になり、3 件目からは小さなカードで並びます。スマホ画面の画像（`screenshot.mobileSrc`）は任意です。
-- 紹介は [profile.md](src/content/profile.md) を編集します。三語の内容をそろえ、外部リンクと画像を確認します。
+- 各言語に要点（見出しと 1 文）を 2〜3 個書きます。個数は三語でそろえます。ポートフォリオでは新しい 2 件が大きな展示になり、3 件目からは小さなカードで並びます。スマホ画面の画像（`screenshot.mobileSrc`）と、動いている実物の URL（`liveUrl`）は任意です。
+- 履歴と資格は [profile.md](src/content/profile.md) の `history` と `credentials` を編集します。三語の内容をそろえ、外部リンクと画像を確認します。資格の画像は `public/credentials/` に置きます。
 - 公開後は、プロジェクトの slug、保存先、三語の URL を保ちます。
 
 ## 公開先を設定する

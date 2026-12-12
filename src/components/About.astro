@@ -6,38 +6,96 @@ const { profile, language } = Astro.props as { profile: Profile; language: Langu
 const text = copy[language];
 const links = [...contactLinks(profile.links, language), ...profile.links.platforms];
 const resume = profile.links.resume;
+// 表彰状のある 1 件は大きく見せるので、ほかの資格のあとへ回す
+const credentials = [...profile.credentials].sort((a, b) => Number(Boolean(a.certificate)) - Number(Boolean(b.certificate)));
+// 期間が「–」で終わる行は今も続いている。年表の点を塗りつぶして示す
+const ongoing = (period: string) => /[–-]\s*$/.test(period);
 ---
 <section class="screen is-active" id="S-04" data-f="F-06">
   <div class="container page">
     <div class="about-head rise">
-      <h1 class="page-title" data-id="S-04.E-01">{profile.displayName}</h1>
-      <p class="about-role" data-id="S-04.E-02">{profile.locales[language].role}</p>
+      <h1 class="page-title" data-id="S-04.E-01">{text.career}</h1>
+      <p class="about-role" data-id="S-04.E-02"><span class="about-name">{profile.displayName}</span>{profile.locales[language].role}</p>
     </div>
-    <div class="about-grid rise">
-      <div class="about-block">
-        <h2 class="section-label" data-id="S-04.E-03">{text.skills}</h2>
-        <div><ul class="chip-list" data-id="S-04.E-04">{profile.skills.map((skill) => <li class="tech-chip">{skill}</li>)}</ul></div>
-      </div>
-      <div class="about-block">
-        <h2 class="section-label" data-id="S-04.E-05">{text.links}</h2>
-        <div>
-          <ul class="ext-list" data-id="S-04.E-06" data-f="F-06">
-            {links.map((link, index) => (
-              <li>
-                <a class="ext-row" data-id={`S-04.E-06.${index + 1}`} data-f="F-06" href={link.url} {...externalTarget(link.url)}>
-                  <span class="ext-label">{link.label}</span>
-                  <span class="ext-url">{shownUrl(link.url)}</span>
-                  <span class="ext-arrow" aria-hidden="true">↗</span>
-                </a>
-              </li>
-            ))}
+
+    {/* 履歴と資格を左右に並べる。左は年表、右は資格の印 */}
+    <div class="career rise">
+      {profile.history.length > 0 && (
+        <section class="career-col" aria-labelledby="career-history">
+          <h2 class="career-head" id="career-history" data-id="S-04.E-09"><span class="item-order" aria-hidden="true">01</span>{text.history}</h2>
+          <ol class="timeline" data-id="S-04.E-10">
+            {profile.history.map((entry, index) => {
+              const local = entry.locales[language];
+              return (
+                <li class={ongoing(entry.period) ? "timeline-item is-ongoing" : "timeline-item"} data-id={`S-04.E-10.${index + 1}`}>
+                  <span class="timeline-period">{entry.period}</span>
+                  <h3 class="timeline-title">{local.title}{local.note && <span class="kind-tag timeline-note">{local.note}</span>}</h3>
+                  <p class="timeline-text">{local.text}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+      {credentials.length > 0 && (
+        <section class="career-col" aria-labelledby="career-credentials">
+          <h2 class="career-head" id="career-credentials" data-id="S-04.E-11"><span class="item-order" aria-hidden="true">02</span>{text.credentials}</h2>
+          <ul class="credentials" data-id="S-04.E-12">
+            {credentials.map((credential, index) => {
+              const local = credential.locales[language];
+              const id = `S-04.E-12.${index + 1}`;
+              if (credential.certificate) {
+                const image = credential.certificate;
+                return (
+                  <li class="credential is-award">
+                    <a class="credential-open" data-id={id} data-f="F-06" href={image.src} target="_blank" rel="noopener" aria-label={`${local.name}：${text.certificate}`}>
+                      <img class="credential-thumb" src={image.src} alt="" width={image.width} height={image.height} loading="lazy" decoding="async" />
+                      <span class="credential-body">
+                        <span class="credential-name">{local.name}</span>
+                        <span class="credential-status">{local.status}</span>
+                      </span>
+                      <span class="credential-arrow" aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                );
+              }
+              return (
+                <li class={credential.planned ? "credential is-planned" : "credential"} data-id={id}>
+                  {credential.badge
+                    ? <img class="credential-seal is-badge" src={credential.badge.src} alt="" width={credential.badge.width} height={credential.badge.height} loading="lazy" decoding="async" />
+                    : <span class="credential-seal" aria-hidden="true">{credential.mark}</span>}
+                  <span class="credential-body">
+                    <span class="credential-name">{local.name}</span>
+                    <span class="credential-status">{local.status}</span>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
-          <div class="about-actions">
-            {resume && <a class="btn-primary" data-id="S-04.E-07" data-f="F-06" href={resume} {...externalTarget(resume)}>
-              <span>{text.resume}</span><span class="arrow" aria-hidden="true">↗</span>
-            </a>}
-            <a class="text-link" data-id="S-04.E-08" data-f="F-02" href={pagePath(language, "/library/")}>{text.browse}</a>
-          </div>
+        </section>
+      )}
+    </div>
+
+    {/* リンクは補足。下に横一列で並べる */}
+    <div class="career-more rise">
+      <div>
+        <h2 class="section-label" data-id="S-04.E-05">{text.links}</h2>
+        <ul class="link-strip" data-id="S-04.E-06" data-f="F-06">
+          {links.map((link, index) => (
+            <li>
+              <a class="ext-row" data-id={`S-04.E-06.${index + 1}`} data-f="F-06" href={link.url} {...externalTarget(link.url)}>
+                <span class="ext-label">{link.label}</span>
+                <span class="ext-url">{shownUrl(link.url)}</span>
+                <span class="ext-arrow" aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="about-actions">
+          {resume && <a class="btn-primary" data-id="S-04.E-07" data-f="F-06" href={resume} {...externalTarget(resume)}>
+            <span>{text.resume}</span><span class="arrow" aria-hidden="true">↗</span>
+          </a>}
+          <a class="text-link" data-id="S-04.E-08" data-f="F-02" href={pagePath(language, "/library/")}>{text.browse}</a>
         </div>
       </div>
     </div>

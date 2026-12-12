@@ -77,6 +77,10 @@
   --duration-fast: 160ms;
   --duration-snap: 229ms;
   --duration-flow: 592ms;
+  /* 本を引き出す手ざわり（入口の棚だけ）: 0.75 秒でゆっくり出し、0.45 秒で棚へ戻す。行き過ぎなし */
+  --duration-lift: 750ms;
+  --duration-settle: 450ms;
+  --ease-settle: cubic-bezier(.4, 0, .2, 1);
 
   /* レイアウト */
   --page-max: 1184px;
@@ -244,7 +248,53 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
 .entry-name { font-family: var(--font-heading); font-size: var(--text-lg); font-weight: var(--font-weight-bold); line-height: 1.5; letter-spacing: .02em; }
 .entry-role { font-family: var(--font-heading); font-size: var(--text-lg); line-height: 1.5; color: var(--color-text-secondary); }
 .entry-desc { font-size: var(--text-md); color: var(--color-text-secondary); max-width: 24em; margin-top: var(--space-2); }
-.entry-actions { display: flex; align-items: center; gap: var(--space-6); margin-top: var(--space-6); }
+
+/* 棚: 主ボタンの代わりに、行き先を 2 冊の本の背で示す。1 冊目は墨色の布装、2 冊目は生成りの紙 */
+.shelf { display: inline-grid; margin-top: var(--space-8); }
+.shelf-books { display: flex; align-items: flex-end; gap: 3px; padding-inline: var(--space-4) var(--space-16); }
+.shelf-board { height: 10px; border: 1px solid var(--color-text-primary); background: var(--color-sunken); border-radius: 1px; }
+/* 本の下の線は棚板の上の線に重ねる。引き出すと本の底が見え、1 冊の物になる */
+.book { position: relative; display: flex; flex-direction: column; align-items: center; width: 56px; height: 232px; margin-bottom: -1px;
+  border: 1px solid var(--color-text-primary); border-radius: 4px 4px 0 0; background: var(--color-sunken); color: var(--color-text-primary);
+  background-image: linear-gradient(90deg, rgb(0 0 0 / .05), rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0) 70%, rgb(0 0 0 / .05));
+  transform-origin: 50% 100%; transition: translate var(--duration-settle) var(--ease-settle), rotate var(--duration-settle) var(--ease-settle); }
+.book.is-main { width: 60px; height: 262px; background-color: var(--color-text-primary); color: var(--color-main-300);
+  background-image: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / .07) 45%, rgb(255 255 255 / 0)); }
+/* 天と地の飾り罫（二本線） */
+.book::before, .book::after { content: ""; position: absolute; left: 0; right: 0; height: 5px; border-block: 1px solid currentColor; opacity: .7; }
+.book::before { top: 14px; }
+.book::after { bottom: 40px; }
+/* 花布: 天にのぞく朱の細い帯。引き出すと太くなる */
+.book-headband { position: absolute; top: -1px; left: 6px; right: 6px; height: 3px; background: var(--color-main-500); border-radius: 0 0 1px 1px; transition: height var(--duration-settle) var(--ease-settle); }
+.book-no { margin-top: 28px; font-family: var(--font-heading); font-size: var(--text-xs); font-weight: var(--font-weight-bold); letter-spacing: .06em; line-height: 1; color: var(--color-main-700); }
+.book.is-main .book-no { color: var(--color-main-300); }
+/* 題簽: 背に貼った紙の札。縦書きの書名 */
+.book-title { margin-top: var(--space-2); padding: 10px 5px; border: 1px solid var(--color-text-primary); background: var(--color-surface); color: var(--color-text-primary);
+  writing-mode: vertical-rl; font-family: var(--font-heading); font-size: 16px; font-weight: var(--font-weight-bold); letter-spacing: .12em; line-height: 1; white-space: nowrap;
+  transition: border-color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+/* 版元の印: 背の下に小さな「L-」 */
+.book-imprint { position: absolute; bottom: 12px; font-family: var(--font-heading); font-size: var(--text-xs); font-weight: var(--font-weight-bold); line-height: 1; letter-spacing: -.04em; color: var(--color-main-700); }
+.book.is-main .book-imprint { color: var(--color-main-300); }
+/* 触れる: 指をかけて、少し傾けながら棚から引き出す */
+.book:hover, .book:focus-visible { translate: 0 -12px; rotate: -1deg; transition-duration: var(--duration-lift); transition-timing-function: var(--ease-out); }
+.book:hover .book-headband, .book:focus-visible .book-headband { height: 6px; transition-duration: var(--duration-lift); transition-timing-function: var(--ease-out); }
+.book:hover .book-title, .book:focus-visible .book-title { border-color: var(--color-main-500); background: var(--color-main-100); color: var(--color-main-900); }
+.book:focus-visible { outline-offset: 4px; }
+/* 押す: つかんだ手応え。少し沈み、傾きが戻る */
+.book:active { translate: 0 -8px; rotate: 0deg; transition-duration: var(--duration-press); }
+/* 立てかけた無地の本。2 冊目が傾くと、少し遅れて一緒に倒れ込む */
+.book-lean { width: 26px; height: 168px; margin-left: 28px; margin-bottom: -1px; border: 1px solid var(--color-text-primary); border-radius: 3px 3px 0 0;
+  transform-origin: 0 100%; rotate: -11deg; opacity: .5; transition: rotate var(--duration-settle) var(--ease-settle); }
+.shelf-books:has(.book:not(.is-main):is(:hover, :focus-visible)) .book-lean { rotate: -13deg; transition-delay: 80ms; transition-duration: var(--duration-lift); transition-timing-function: var(--ease-out); }
+/* 取り出す: 押した本は上へ抜けて消え、次の画面に替わる（モックでは route() が画面の切り替えでこの名前を付ける） */
+::view-transition-old(vt-book) { animation: book-take 240ms var(--ease-exit) both; }
+@keyframes book-take { to { translate: 0 -64px; rotate: -3deg; opacity: 0; } }
+/* 最初の出場: 右の図面を引き終わるころ、本が 1 冊ずつ棚に置かれ、最後に 3 冊目が倒れてもたれる */
+.is-entering .book { animation: book-shelve 460ms var(--ease-flow) both; animation-delay: 500ms; }
+.is-entering .book:not(.is-main) { animation-delay: 570ms; }
+.is-entering .book-lean { animation: book-tip 420ms var(--ease-snap) 760ms both; }
+@keyframes book-shelve { from { translate: 0 -24px; opacity: 0; } }
+@keyframes book-tip { 0% { rotate: 0deg; opacity: 0; } 30% { opacity: .5; } 100% { rotate: -11deg; } }
 .entry-latest { padding-bottom: var(--space-8); }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); padding-bottom: var(--space-3); }
 .section-label { font-size: var(--text-xs); font-weight: var(--font-weight-medium); color: var(--color-text-meta); letter-spacing: .14em; }
@@ -254,7 +304,8 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
   .entry-art { position: relative; top: auto; right: auto; translate: none; width: 118%; margin: 0 0 0 4%; }
   .entry-hero { padding-block: var(--space-4) var(--space-8); }
   .entry-id { margin-top: var(--space-4); }
-  .entry-actions { flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-6); }
+  .shelf { margin-top: var(--space-6); }
+  .shelf-books { padding-inline: var(--space-3) var(--space-12); }
 }
 
 /* ---------- S-02 ライブラリ ---------- */
@@ -300,6 +351,8 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
 .exhibit:hover .exhibit-open { background: var(--color-main-700); }
 .exhibit:hover .exhibit-open .arrow { transform: translateX(4px); }
 .exhibit-tech { font-size: var(--text-xs); color: var(--color-text-meta); }
+/* 実物へのリンクは、展示全体に広げた主リンクの上に重ねて押せるようにする */
+.exhibit-live { position: relative; z-index: 1; }
 /* 展示に入らなかった項目: 画面の写し・名前・一言の小さなカード */
 .more { padding-top: var(--space-8); }
 .more-title { padding-bottom: var(--space-6); font-family: var(--font-heading); font-size: var(--text-lead); font-weight: var(--font-weight-bold); line-height: var(--leading-heading); }
@@ -340,28 +393,66 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
   .detail-head { padding-bottom: var(--space-8); }
 }
 
-/* ---------- S-04 能力の紹介 ---------- */
-.about-head { padding-bottom: var(--space-16); }
-.about-role { font-family: var(--font-heading); font-size: var(--text-lg); color: var(--color-text-secondary); margin-top: var(--space-3); }
-.about-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: var(--space-24); row-gap: var(--space-16); }
-.about-block { display: contents; }
-.about-block > .section-label { padding-top: 6px; }
-.ext-list { border-top: var(--border); }
-.ext-row { display: grid; grid-template-columns: 160px minmax(0, 1fr) 24px; align-items: baseline; column-gap: var(--space-6); padding: var(--space-4) var(--space-3); margin-inline: calc(var(--space-3) * -1); border-bottom: var(--border); min-height: 56px; transition: background var(--duration-fast) var(--ease-out); }
+/* ---------- S-04 履歴と資格 ---------- */
+.about-head { padding-bottom: var(--space-12); }
+.about-role { display: flex; flex-wrap: wrap; column-gap: var(--space-4); font-family: var(--font-heading); font-size: var(--text-lg); color: var(--color-text-secondary); margin-top: var(--space-3); }
+.about-name { font-weight: var(--font-weight-bold); color: var(--color-text-primary); letter-spacing: .02em; }
+/* 左に年表、右に資格。見出しは展示と同じ語彙（朱の番号と、右へ伸びる線） */
+.career { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: var(--space-16); row-gap: var(--space-12); align-items: start; }
+.career-head { display: flex; align-items: baseline; gap: var(--space-3); padding-bottom: var(--space-6); font-family: var(--font-heading); font-size: var(--text-lead); font-weight: var(--font-weight-bold); line-height: var(--leading-heading); }
+.career-head::after { content: ""; flex: 1; align-self: center; border-top: var(--border); }
+/* 年表: 細い縦線に四角い点。今も続いている行は朱で塗り、終わった行は輪郭だけ */
+.timeline-item { position: relative; display: grid; row-gap: 2px; padding: 0 0 var(--space-8) var(--space-8); }
+.timeline-item::before { content: ""; position: absolute; left: 4px; top: 14px; bottom: -6px; border-left: 1px solid var(--color-border); }
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-item:last-child::before { display: none; }
+.timeline-item::after { content: ""; position: absolute; left: 0; top: 7px; width: 9px; height: 9px; border: 1.5px solid var(--color-main-500); background: var(--color-background); }
+.timeline-item.is-ongoing::after { background: var(--color-main-500); }
+.timeline-period { font-family: var(--font-heading); font-size: var(--text-sm); font-weight: var(--font-weight-bold); color: var(--color-main-700); letter-spacing: .04em; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.timeline-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); font-family: var(--font-heading); font-size: var(--text-md); font-weight: var(--font-weight-bold); line-height: 1.6; }
+.timeline-note { font-family: var(--font-body); font-weight: var(--font-weight-regular); }
+.timeline-text { font-size: var(--text-sm); color: var(--color-text-secondary); line-height: 1.7; }
+/* 資格・受賞: 円い印（取得済みは朱の印、予定は点線の印）と名前。表彰状のある 1 件は、押すと表彰状が開く */
+.credentials { display: grid; gap: var(--space-3); }
+.credential, .credential-open { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: var(--space-4); align-items: center; padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius); }
+.credential-seal { display: grid; place-items: center; width: 56px; height: 56px; border: 1.5px solid var(--color-main-500); border-radius: 50%; color: var(--color-main-700); font-family: var(--font-heading); font-size: var(--text-md); font-weight: var(--font-weight-bold); letter-spacing: .02em; line-height: 1; }
+.credential-seal.is-badge { border: 0; border-radius: 0; object-fit: contain; }
+.credential-body { display: grid; row-gap: 2px; min-width: 0; }
+.credential-name { font-size: var(--text-sm); font-weight: var(--font-weight-medium); line-height: 1.5; overflow-wrap: anywhere; }
+.credential-status { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--color-text-secondary); letter-spacing: .06em; }
+.credential-status::before { content: ""; width: 6px; height: 6px; background: var(--color-main-500); }
+.credential.is-planned { background: none; outline: 1px dashed var(--color-border); outline-offset: -1px; }
+.credential.is-planned .credential-seal { border-style: dashed; border-color: var(--color-text-meta); color: var(--color-text-meta); }
+.credential.is-planned .credential-name { color: var(--color-text-secondary); }
+.credential.is-planned .credential-status::before { background: none; border: 1px solid var(--color-text-meta); }
+.credential.is-award { display: block; padding: 0; background: none; }
+.credential-open { grid-template-columns: 56px minmax(0, 1fr) 24px; transition: background var(--duration-fast) var(--ease-out); }
+.credential-thumb { width: 56px; height: auto; border: 1px solid var(--color-text-primary); }
+.credential-arrow { justify-self: end; color: var(--color-text-meta); transition: transform var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
+.credential-open:hover { background: var(--color-border); }
+.credential-open:hover .credential-name { color: var(--color-main-700); }
+.credential-open:hover .credential-arrow { transform: translate(3px, -3px); color: var(--color-main-700); }
+.credential-open:active { background: var(--color-main-100); transition-duration: 0ms; }
+/* 補足: リンク */
+.career-more { margin-top: var(--space-16); padding-top: var(--space-8); border-top: 1px solid var(--color-text-primary); }
+.career-more .section-label { display: block; padding-bottom: var(--space-3); }
+.link-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); column-gap: var(--space-6); }
+.ext-row { display: grid; grid-template-columns: minmax(0, 1fr) 24px; align-items: baseline; padding: var(--space-3) var(--space-3); margin-inline: calc(var(--space-3) * -1); border-bottom: var(--border); min-height: 56px; transition: background var(--duration-fast) var(--ease-out); }
+.link-strip > li { display: grid; }
+.ext-row .ext-url { grid-column: 1; font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ext-row .ext-arrow { grid-row: 1; grid-column: 2; }
 .ext-row:hover { background: var(--color-surface); }
 .ext-row:active { background: var(--color-main-100); transition-duration: 0ms; }
 .ext-label { font-weight: var(--font-weight-medium); }
 .ext-url { font-size: var(--text-sm); color: var(--color-text-meta); overflow-wrap: anywhere; }
 .ext-arrow { color: var(--color-text-meta); justify-self: end; transition: transform var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out); }
 .ext-row:hover .ext-arrow { transform: translate(3px, -3px); color: var(--color-main-700); }
-.about-actions { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; margin-top: var(--space-8); }
+.about-actions { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; margin-top: var(--space-6); }
 @media (max-width: 767px) {
-  .about-head { padding-bottom: var(--space-12); }
-  .about-grid { grid-template-columns: 1fr; row-gap: var(--space-3); }
-  .about-block > div { margin-bottom: var(--space-8); }
-  .ext-row { grid-template-columns: minmax(0, 1fr) 24px; row-gap: 0; }
-  .ext-row .ext-url { grid-column: 1; }
-  .ext-row .ext-arrow { grid-row: 1; grid-column: 2; }
+  .about-head { padding-bottom: var(--space-8); }
+  .career { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-12); }
+  .career-more { margin-top: var(--space-12); }
+  .ext-row { margin-inline: 0; padding-inline: 0; }
 }
 
 /* ---------- 共通フッタ ---------- */
@@ -443,9 +534,24 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
               <p class="entry-role" data-id="S-01.E-03" data-t="role"></p>
             </div>
             <p class="entry-desc" data-id="S-01.E-04" data-t="entry_desc"></p>
-            <div class="entry-actions">
-              <a class="btn-primary" data-id="S-01.E-05" data-f="F-02" data-nav="S-02"><span data-t="see_library"></span><span class="arrow" aria-hidden="true">→</span></a>
-              <a class="text-link" data-id="S-01.E-06" data-f="F-06" data-nav="S-04" data-t="read_about"></a>
+            <!-- 棚の 2 冊: 主な行き先（ポートフォリオ）と履歴と資格。3 冊目は飾りで、2 冊目にもたれている -->
+            <div class="shelf">
+              <div class="shelf-books">
+                <a class="book is-main" data-id="S-01.E-05" data-f="F-02" data-nav="S-02">
+                  <span class="book-headband" aria-hidden="true"></span>
+                  <span class="book-no" aria-hidden="true">01</span>
+                  <span class="book-title" data-t="nav_library"></span>
+                  <span class="book-imprint" aria-hidden="true">L-</span>
+                </a>
+                <a class="book" data-id="S-01.E-06" data-f="F-06" data-nav="S-04">
+                  <span class="book-headband" aria-hidden="true"></span>
+                  <span class="book-no" aria-hidden="true">02</span>
+                  <span class="book-title" data-t="career"></span>
+                  <span class="book-imprint" aria-hidden="true">L-</span>
+                </a>
+                <span class="book-lean" aria-hidden="true"></span>
+              </div>
+              <div class="shelf-board" aria-hidden="true"></div>
             </div>
           </div>
         </div>
@@ -459,7 +565,7 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
     </div>
   </section>
 
-  <!-- S-02 ライブラリ -->
+  <!-- S-02 ポートフォリオ -->
   <section class="screen" id="S-02" data-f="F-02">
     <div class="container page">
       <div class="page-head rise">
@@ -495,6 +601,8 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
             <ul class="chip-list" id="d-tech" data-id="S-03.E-08"></ul>
           </div>
           <div class="side-block">
+            <!-- 実物のサイトがある項目は「サイトを開く」を主ボタンにし、「ソースを見る」を文字のリンクに下げる -->
+            <a class="btn-primary" id="d-live" data-id="S-03.E-12" data-f="F-03" target="_blank" rel="noopener" hidden><span data-t="live"></span><span class="arrow" aria-hidden="true">↗</span></a>
             <a class="btn-primary" id="d-link" data-id="S-03.E-09" data-f="F-03" target="_blank" rel="noopener"><span data-t="project_link"></span><span class="arrow" aria-hidden="true">↗</span></a>
           </div>
         </aside>
@@ -506,26 +614,34 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
     </div>
   </section>
 
-  <!-- S-04 能力の紹介 -->
+  <!-- S-04 履歴と資格 -->
   <section class="screen" id="S-04" data-f="F-06">
     <div class="container page">
       <div class="about-head rise">
-        <h1 class="page-title" data-id="S-04.E-01">LUO Lifan</h1>
-        <p class="about-role" data-id="S-04.E-02" data-t="role"></p>
+        <h1 class="page-title" data-id="S-04.E-01" data-t="career"></h1>
+        <p class="about-role" data-id="S-04.E-02"><span class="about-name">LUO Lifan</span><span data-t="role"></span></p>
       </div>
-      <div class="about-grid rise">
-        <div class="about-block">
-          <h2 class="section-label" data-id="S-04.E-03" data-t="skills_heading"></h2>
-          <div><ul class="chip-list" id="a-skills" data-id="S-04.E-04"></ul></div>
-        </div>
-        <div class="about-block">
+
+      <!-- 履歴と資格を左右に並べる。左は年表、右は資格の印 -->
+      <div class="career rise">
+        <section class="career-col" aria-labelledby="career-history">
+          <h2 class="career-head" id="career-history" data-id="S-04.E-09"><span class="item-order" aria-hidden="true">01</span><span data-t="history_heading"></span></h2>
+          <ol class="timeline" id="a-history" data-id="S-04.E-10"></ol>
+        </section>
+        <section class="career-col" aria-labelledby="career-credentials">
+          <h2 class="career-head" id="career-credentials" data-id="S-04.E-11"><span class="item-order" aria-hidden="true">02</span><span data-t="credentials_heading"></span></h2>
+          <ul class="credentials" id="a-credentials" data-id="S-04.E-12"></ul>
+        </section>
+      </div>
+
+      <!-- リンクは補足。下に横一列で並べる -->
+      <div class="career-more rise">
+        <div>
           <h2 class="section-label" data-id="S-04.E-05" data-t="links_heading"></h2>
-          <div>
-            <ul class="ext-list" id="a-links" data-id="S-04.E-06" data-f="F-06"></ul>
-            <div class="about-actions">
-              <a class="btn-primary" id="a-resume" data-id="S-04.E-07" data-f="F-06" target="_blank" rel="noopener"><span data-t="resume_cta"></span><span class="arrow" aria-hidden="true">↗</span></a>
-              <a class="text-link" data-id="S-04.E-08" data-f="F-02" data-nav="S-02" data-t="see_library"></a>
-            </div>
+          <ul class="link-strip" id="a-links" data-id="S-04.E-06" data-f="F-06"></ul>
+          <div class="about-actions">
+            <a class="btn-primary" id="a-resume" data-id="S-04.E-07" data-f="F-06" target="_blank" rel="noopener"><span data-t="resume_cta"></span><span class="arrow" aria-hidden="true">↗</span></a>
+            <a class="text-link" data-id="S-04.E-08" data-f="F-02" data-nav="S-02" data-t="see_library"></a>
           </div>
         </div>
       </div>
@@ -567,13 +683,13 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
    ダミーデータ。本番では内容ファイル（Markdown）から読む。
    ============================================================ */
 const UI = {
-  ja: { contact: "連絡先", nav_home: "ホーム", mail: "メール", nav_library: "ライブラリ", nav_about: "紹介", role: "フルスタックエンジニア", entry_desc: "作ったものと、整理した技術を置くライブラリです。", see_library: "ライブラリをすべて見る", read_about: "紹介を読む", latest_heading: "最新の項目", library_title: "ライブラリ", library_empty: "まだ項目がありません。", open: "このプロジェクトを見る", more: "ほかのプロジェクト", count: n => `全 ${n} 件`, back_library: "ライブラリへ戻る", tech_heading: "使った技術", project_link: "ソースを見る", skills_heading: "得意な技術", links_heading: "リンク", resume: "web 履歴書", resume_cta: "web 履歴書を見る", footer_note: "L-ibrary", kind: { skill: "Skill", note: "技術ノート", project: "プロジェクト" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "ライブラリ — L-ibrary", "S-04": "紹介: LUO Lifan — L-ibrary" } },
-  en: { contact: "Contact", nav_home: "Home", mail: "Email", nav_library: "Library", nav_about: "About", role: "Full-stack engineer", entry_desc: "A library of things I have built and techniques I have sorted out.", see_library: "Browse the library", read_about: "About me", latest_heading: "LATEST", library_title: "Library", library_empty: "No items yet.", open: "View this project", more: "More projects", count: n => n === 1 ? "1 item" : `${n} items`, back_library: "Back to the library", tech_heading: "BUILT WITH", project_link: "View source", skills_heading: "SKILLS", links_heading: "LINKS", resume: "Résumé", resume_cta: "Open my résumé", footer_note: "L-ibrary", kind: { skill: "Skill", note: "Note", project: "Project" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "Library — L-ibrary", "S-04": "About: LUO Lifan — L-ibrary" } },
-  zh: { contact: "联系我", nav_home: "首页", mail: "邮箱", nav_library: "库", nav_about: "介绍", role: "全栈工程师", entry_desc: "这里放着我做过的东西，和整理过的技术。", see_library: "查看全部", read_about: "关于我", latest_heading: "最新条目", library_title: "库", library_empty: "还没有条目。", open: "看这个项目", more: "更多项目", count: n => `共 ${n} 项`, back_library: "返回库", tech_heading: "使用的技术", project_link: "查看源码", skills_heading: "擅长的技术", links_heading: "链接", resume: "网页简历", resume_cta: "查看网页简历", footer_note: "L-ibrary", kind: { skill: "Skill", note: "技术笔记", project: "项目" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "库 — L-ibrary", "S-04": "介绍: LUO Lifan — L-ibrary" } }
+  ja: { contact: "連絡先", nav_home: "ホーム", mail: "メール", nav_library: "ポートフォリオ", nav_about: "履歴", role: "フルスタックエンジニア", entry_desc: "作ったものと、整理した技術を置くライブラリです。", see_library: "ポートフォリオを見る", read_about: "履歴と資格を見る", latest_heading: "最新の項目", library_title: "ポートフォリオ", library_empty: "まだ項目がありません。", open: "このプロジェクトを見る", more: "ほかのプロジェクト", count: n => `全 ${n} 件`, back_library: "ポートフォリオへ戻る", tech_heading: "使った技術", project_link: "ソースを見る", live: "サイトを開く", career: "履歴と資格", history_heading: "履歴", credentials_heading: "資格・受賞", certificate: "表彰状を見る", links_heading: "リンク", resume: "web 履歴書", resume_cta: "web 履歴書を見る", footer_note: "L-ibrary", kind: { skill: "Skill", note: "技術ノート", project: "プロジェクト" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "ポートフォリオ — L-ibrary", "S-04": "履歴と資格: LUO Lifan — L-ibrary" } },
+  en: { contact: "Contact", nav_home: "Home", mail: "Email", nav_library: "Portfolio", nav_about: "Career", role: "Full-stack engineer", entry_desc: "A library of things I have built and techniques I have sorted out.", see_library: "View the portfolio", read_about: "Career & credentials", latest_heading: "LATEST", library_title: "Portfolio", library_empty: "No items yet.", open: "View this project", more: "More projects", count: n => n === 1 ? "1 item" : `${n} items`, back_library: "Back to the portfolio", tech_heading: "BUILT WITH", project_link: "View source", live: "Open the live site", career: "Career", history_heading: "History", credentials_heading: "Credentials", certificate: "View the certificate", links_heading: "LINKS", resume: "Résumé", resume_cta: "Open my résumé", footer_note: "L-ibrary", kind: { skill: "Skill", note: "Note", project: "Project" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "Portfolio — L-ibrary", "S-04": "Career: LUO Lifan — L-ibrary" } },
+  zh: { contact: "联系我", nav_home: "首页", mail: "邮箱", nav_library: "作品集", nav_about: "履历", role: "全栈工程师", entry_desc: "这里放着我做过的东西，和整理过的技术。", see_library: "查看作品集", read_about: "查看履历与资格", latest_heading: "最新条目", library_title: "作品集", library_empty: "还没有条目。", open: "看这个项目", more: "更多项目", count: n => `共 ${n} 项`, back_library: "返回作品集", tech_heading: "使用的技术", project_link: "查看源码", live: "打开网站", career: "履历与资格", history_heading: "履历", credentials_heading: "资格与获奖", certificate: "查看奖状", links_heading: "链接", resume: "网页简历", resume_cta: "查看网页简历", footer_note: "L-ibrary", kind: { skill: "Skill", note: "技术笔记", project: "项目" }, title: { "S-01": "L-ibrary — LUO Lifan", "S-02": "作品集 — L-ibrary", "S-04": "履历与资格: LUO Lifan — L-ibrary" } }
 };
 
 const ITEMS = [
-  { slug: "l-homepage", kind: "project", date: "2027-01-20", link: "https://github.com/example/l-homepage", tech: ["Astro", "TypeScript", "React", "Tailwind CSS"],
+  { slug: "l-homepage", kind: "project", date: "2027-01-20", link: "https://github.com/example/l-homepage", liveUrl: "https://example.org/", tech: ["Astro", "TypeScript", "React", "Tailwind CSS"],
     ja: { name: "L-homepage", tagline: "このサイト自身。Skill、技術ノート、プロジェクトを 1 件ずつ置いていくライブラリ。", points: [{ label: "言語", text: "日本語を入口に、英語・中国語へ切り替えられる" }, { label: "内容", text: "項目ごとの三語の説明と画像を Git で管理" }, { label: "公開", text: "検査に通った版だけを自動で公開" }], body: ["このサイト自身です。作った Skill、技術ノート、プロジェクトを 1 件ずつ置いていくライブラリとして作りました。", "内容は Markdown ファイルで持ち、公開のたびに全件を検査します。日本語・英語・中国語のどれかが欠けている項目は公開されません。", "見た目は既製の部品キットを使わず、色・書体・余白・動きを自分で決めています。"] },
     en: { name: "L-homepage", tagline: "This site itself: a library where skills, notes and projects are added one at a time.", points: [{ label: "Languages", text: "Opens in Japanese, with English and Chinese one click away" }, { label: "Content", text: "Each project\u2019s three translations and screenshot live in Git" }, { label: "Publishing", text: "Only versions that pass the checks go live, automatically" }], body: ["This is the site you are reading. I built it as a library where my skills, technical notes and projects are added one at a time.", "Content lives in Markdown files and every entry is checked on each publish. An entry missing Japanese, English or Chinese is not published.", "The look uses no ready-made component kit. Colour, type, spacing and motion are my own decisions."] },
     zh: { name: "L-homepage", tagline: "就是这个网站本身：一个把 Skill、技术笔记和项目一件一件放进去的库。", points: [{ label: "语言", text: "默认日语，可以切换到英语和中文" }, { label: "内容", text: "每个项目的三语介绍和截图都放在 Git 里" }, { label: "发布", text: "只有通过检查的版本才会自动上线" }], body: ["就是你正在看的这个网站。我把它做成一个库，把做过的 Skill、技术笔记和项目一件一件放进来。", "内容以 Markdown 文件保存，每次发布都会检查全部条目。日语、英语、中文缺任何一种的条目不会被发布。", "界面没有用现成的组件库，颜色、字体、间距和动效都是自己定的。"] } },
@@ -592,8 +708,52 @@ const ITEMS = [
     zh: { name: "L-review", tagline: "在提交合并请求之前，把差异通读一遍的 Skill。", points: [{ label: "时机", text: "（示例）提交合并请求之前" }, { label: "输出", text: "（示例）需要读的差异列表" }], body: ["（示例）Skill 的详情在第 2 轮设计。"] } }
 ];
 
+/* 履歴と資格は src/content/profile.md の写し。資格の画像は public/credentials/ のものをそのまま使う */
 const ABOUT = {
-  skills: ["TypeScript", "React", "Astro", "Tailwind CSS"],
+  history: [
+    { period: "2026.10 –",
+      ja: { title: "ミッケ株式会社", note: "インターン", text: "広告データ基盤の整備と、社内ニュースBotのWeb版開発。" },
+      en: { title: "Micke Inc.", note: "Intern", text: "Building out an advertising data platform and the web version of an internal news bot." },
+      zh: { title: "Micke 株式会社", note: "实习", text: "整备广告数据平台，开发公司内部新闻 Bot 的网页版。" } },
+    { period: "2026.10 –",
+      ja: { title: "東京大学 松尾・岩澤研究室 講座", note: "受講中", text: "GCI 2026 Winter と AI Engineering 講座で、データ分析と機械学習を学習。" },
+      en: { title: "Matsuo-Iwasawa Lab, The University of Tokyo: courses", note: "In progress", text: "Studying data analysis and machine learning in the GCI 2026 Winter and AI Engineering courses." },
+      zh: { title: "东京大学 松尾・岩泽研究室 讲座", note: "学习中", text: "在 GCI 2026 Winter 和 AI Engineering 讲座中学习数据分析与机器学习。" } },
+    { period: "2026.10",
+      ja: { title: "SALT2 Bootcamp", text: "Resident Portal の設計・開発。" },
+      en: { title: "SALT2 Bootcamp", text: "Designed and built Resident Portal." },
+      zh: { title: "SALT2 Bootcamp", text: "设计并开发 Resident Portal。" } },
+    { period: "2026.08",
+      ja: { title: "AWS Japan でのインターンシップ", text: "トランスコスモスの研修プログラムを通じ、AWS 環境の構築を実習。" },
+      en: { title: "Internship at AWS Japan", text: "Built AWS environments hands-on through a transcosmos training program." },
+      zh: { title: "在 AWS Japan 实习", text: "通过 transcosmos 的研修项目，动手搭建 AWS 环境。" } },
+    { period: "2026.04 –",
+      ja: { title: "中央大学", text: "先進理工学部 電気電子情報通信工学科。" },
+      en: { title: "Chuo University", text: "Faculty of Advanced Science and Engineering, Department of Electrical, Electronic, and Communication Engineering." },
+      zh: { title: "中央大学", text: "先进理工学部 电气电子信息通信工学科。" } }
+  ],
+  credentials: [
+    { badge: { src: "../../../public/credentials/aws-certified-cloud-practitioner.png", width: 600, height: 600 },
+      ja: { name: "AWS Certified Cloud Practitioner", status: "取得済み" },
+      en: { name: "AWS Certified Cloud Practitioner", status: "Earned" },
+      zh: { name: "AWS Certified Cloud Practitioner", status: "已取得" } },
+    { mark: "FE",
+      ja: { name: "基本情報技術者", status: "取得済み" },
+      en: { name: "Fundamental Information Technology Engineer", status: "Earned" },
+      zh: { name: "基本信息技术者", status: "已取得" } },
+    { mark: "101",
+      ja: { name: "TOEFL iBT", status: "スコア" },
+      en: { name: "TOEFL iBT", status: "Score" },
+      zh: { name: "TOEFL iBT", status: "分数" } },
+    { mark: "SAA", planned: true,
+      ja: { name: "AWS Certified Solutions Architect – Associate", status: "2027.06 予定" },
+      en: { name: "AWS Certified Solutions Architect – Associate", status: "Planned 2027.06" },
+      zh: { name: "AWS Certified Solutions Architect – Associate", status: "计划 2027.06" } },
+    { certificate: { src: "../../../public/credentials/paiza-rank-award-2026.webp", width: 1061, height: 1500 },
+      ja: { name: "paiza ランク賞 2026", status: "受賞" },
+      en: { name: "paiza Rank Prize 2026", status: "Award" },
+      zh: { name: "paiza 排名奖 2026", status: "获奖" } }
+  ],
   links: [
     { key: "github", label: "GitHub", url: "https://github.com/LUOLIFAN-CHUO", required: true, contact: true },
     { key: "mail", labelKey: "mail", url: "mailto:a72228937@gmail.com", contact: true },
@@ -663,6 +823,7 @@ function exhibitHtml(item, i, idPrefix = "S-02.E-03", heading = "h2") {
       <dl class="exhibit-points">${c.points.map(p => `<div><dt>${esc(p.label)}</dt><dd>${esc(p.text)}</dd></div>`).join("")}</dl>
       <div class="exhibit-foot">
         <a class="btn-primary exhibit-open" href="${hashFor("S-03", item.slug, state.lang)}" data-f="F-03" data-slug="${item.slug}"><span>${t().open}</span><span class="arrow" aria-hidden="true">→</span></a>
+        ${item.liveUrl ? `<a class="text-link exhibit-live" href="${item.liveUrl}" data-f="F-03" target="_blank" rel="noopener noreferrer">${t().live}<span aria-hidden="true">↗</span></a>` : ""}
         <p class="exhibit-tech">${(item.tech || []).slice(0, 3).join(" · ")}</p>
       </div>
     </div></article></li>`;
@@ -684,12 +845,12 @@ const SHOT = `<svg viewBox="0 0 1600 900" role="img" aria-label="L-homepage の�
   <rect width="1600" height="900" fill="#EADFC8"/>
   <svg x="760" y="70" width="1000" height="620" viewBox="${ART_VIEWBOX}" fill="none">${ART}</svg>
   <text x="96" y="92" font-family="serif" font-weight="700" font-size="26" fill="#1C1A17">連絡先</text>
-  <text x="1130" y="92" font-family="sans-serif" font-size="20" fill="#4E473C">ホーム　ライブラリ　紹介　　日本語  English  中文</text>
+  <text x="1050" y="92" font-family="sans-serif" font-size="20" fill="#4E473C">ホーム　ポートフォリオ　履歴　　日本語  English  中文</text>
   <text x="84" y="400" font-family="serif" font-weight="700" font-size="250" fill="#AE3419" letter-spacing="-10">L-</text>
   <text x="336" y="362" font-family="serif" font-weight="500" font-size="92" fill="#1C1A17">ibrary</text>
   <text x="96" y="470" font-family="serif" font-size="34" fill="#1C1A17"><tspan font-weight="700">LUO Lifan</tspan>　<tspan fill="#4E473C">フルスタックエンジニア</tspan></text>
   <text x="96" y="516" font-family="sans-serif" font-size="22" fill="#4E473C">作ったものと、整理した技術を置くライブラリです。</text>
-  <rect x="96" y="556" width="270" height="62" rx="2" fill="#1C1A17"/>
+  <rect x="112" y="548" width="24" height="104" rx="2" fill="#1C1A17"/><rect x="138.5" y="560" width="21" height="92" rx="2" fill="#DDCFB1" stroke="#1C1A17"/><rect x="100" y="652" width="110" height="5" fill="#DDCFB1" stroke="#1C1A17"/>
   <rect x="96" y="730" width="1408" height="1" fill="#CDBFA2"/>
   <text x="96" y="800" font-family="serif" font-size="34" fill="#1C1A17"><tspan fill="#AE3419">L-</tspan>homepage</text>
   <text x="520" y="798" font-family="sans-serif" font-size="20" fill="#4E473C">プロジェクト</text>
@@ -744,11 +905,38 @@ function render() {
   if (isProject) {
     document.getElementById("d-shot").innerHTML = SHOT;
     document.getElementById("d-tech").innerHTML = item.tech.map(x => `<li class="tech-chip">${esc(x)}</li>`).join("");
-    document.getElementById("d-link").setAttribute("href", item.link);
+    const live = document.getElementById("d-live"), source = document.getElementById("d-link");
+    live.hidden = !item.liveUrl;
+    if (item.liveUrl) live.setAttribute("href", item.liveUrl);
+    source.className = item.liveUrl ? "text-link" : "btn-primary";
+    source.setAttribute("href", item.link);
   }
 
   /* S-04 */
-  document.getElementById("a-skills").innerHTML = ABOUT.skills.map(x => `<li class="tech-chip">${esc(x)}</li>`).join("");
+  /* 期間が「–」で終わる行は今も続いている。年表の点を塗りつぶして示す */
+  const ongoing = period => /[–-]\s*$/.test(period);
+  document.getElementById("a-history").innerHTML = ABOUT.history.map((h, i) => {
+    const c = h[state.lang];
+    return `<li class="timeline-item${ongoing(h.period) ? " is-ongoing" : ""}" data-id="S-04.E-10.${i + 1}">
+      <span class="timeline-period">${esc(h.period)}</span>
+      <h3 class="timeline-title">${esc(c.title)}${c.note ? `<span class="kind-tag timeline-note">${esc(c.note)}</span>` : ""}</h3>
+      <p class="timeline-text">${esc(c.text)}</p></li>`;
+  }).join("");
+  /* 表彰状のある 1 件は大きく見せるので、ほかの資格のあとへ回す */
+  const credentials = [...ABOUT.credentials].sort((a, b) => Number(Boolean(a.certificate)) - Number(Boolean(b.certificate)));
+  document.getElementById("a-credentials").innerHTML = credentials.map((cr, i) => {
+    const c = cr[state.lang], id = `S-04.E-12.${i + 1}`;
+    const body = `<span class="credential-body"><span class="credential-name">${esc(c.name)}</span><span class="credential-status">${esc(c.status)}</span></span>`;
+    if (cr.certificate) {
+      const img = cr.certificate;
+      return `<li class="credential is-award"><a class="credential-open" data-id="${id}" data-f="F-06" href="${img.src}" target="_blank" rel="noopener" aria-label="${esc(c.name)}：${esc(L.certificate)}">
+        <img class="credential-thumb" src="${img.src}" alt="" width="${img.width}" height="${img.height}" loading="lazy" decoding="async">${body}<span class="credential-arrow" aria-hidden="true">↗</span></a></li>`;
+    }
+    const seal = cr.badge
+      ? `<img class="credential-seal is-badge" src="${cr.badge.src}" alt="" width="${cr.badge.width}" height="${cr.badge.height}" loading="lazy" decoding="async">`
+      : `<span class="credential-seal" aria-hidden="true">${esc(cr.mark)}</span>`;
+    return `<li class="credential${cr.planned ? " is-planned" : ""}" data-id="${id}">${seal}${body}</li>`;
+  }).join("");
   const links = state.links === "all" ? ABOUT.links : ABOUT.links.filter(l => l.required);
   const labelOf = l => l.labelKey ? L[l.labelKey] : l.label;
   const shown = l => l.url.replace("https://", "").replace("mailto:", "");
@@ -815,10 +1003,14 @@ function playEntrance() {
   document.body.offsetWidth;
   document.body.classList.add("is-entering");
   clearTimeout(playEntrance.t);
-  playEntrance.t = setTimeout(() => document.body.classList.remove("is-entering"), 900);
+  /* 入口では、図面を引き終えたあとに棚の本が置かれる（最後の 1 冊が倒れ終わるのは約 1.2 秒後） */
+  playEntrance.t = setTimeout(() => document.body.classList.remove("is-entering"), 1300);
 }
 
 let booted = false, skipTransition = false;
+/* 入口の棚で押した本。画面の切り替えのあいだ、その本だけが上へ抜けていく */
+let takenBook = null;
+document.querySelectorAll("a.book").forEach(book => book.addEventListener("click", () => { takenBook = book; }));
 function route() {
   const next = parseHash();
   const sameScreen = next.screen === state.screen;
@@ -837,7 +1029,11 @@ function route() {
     el.style.viewTransitionName = el.closest("[data-item]").dataset.slug === shared ? "vt-item-title" : "";
   });
   document.documentElement.dataset.vt = sameScreen ? "lang" : "nav";
-  document.startViewTransition(apply);
+  const book = takenBook && takenBook.dataset.nav === next.screen ? takenBook : null;
+  takenBook = null;
+  if (book) book.style.viewTransitionName = "vt-book";
+  const vt = document.startViewTransition(apply);
+  if (book) vt.finished.finally(() => { book.style.viewTransitionName = ""; }).catch(() => {});
 }
 window.addEventListener("hashchange", route);
 
@@ -845,18 +1041,18 @@ window.addEventListener("hashchange", route);
    確認用メニュー
    ============================================================ */
 const FEATURES = [
-  { id: "F-01", name: "入口の提示", where: "S-01 入口（表示名・位置づけ・最新の項目・ライブラリと紹介への入口）。ほかの画面からはヘッダの「ホーム」で戻る" },
-  { id: "F-02", name: "項目の一覧", where: "S-02 ライブラリ（ヘッダの「ライブラリ」、入口の「ライブラリをすべて見る」から）※種類での絞り込みは 2 周目" },
+  { id: "F-01", name: "入口の提示", where: "S-01 入口（表示名・位置づけ・最新の項目・棚の本 2 冊でポートフォリオと履歴と資格への入口）。ほかの画面からはヘッダの「ホーム」で戻る" },
+  { id: "F-02", name: "項目の一覧", where: "S-02 ポートフォリオ（ヘッダの「ポートフォリオ」、入口の棚の本「ポートフォリオ」から）※種類での絞り込みは 2 周目" },
   { id: "F-03", name: "項目の詳細の閲覧", where: "S-03 項目の詳細（一覧や入口の行を押す）※1 周目はプロジェクトだけ" },
   { id: "F-05", name: "言語の切り替え", where: "ヘッダ右の 日本語 / English / 中文（全画面）" },
-  { id: "F-06", name: "能力の紹介", where: "S-04 紹介（ヘッダの「紹介」、入口の「紹介を読む」から）。ヘッダ左上の「連絡先」からも GitHub / メールへ行ける" },
+  { id: "F-06", name: "能力の紹介", where: "S-04 履歴と資格（ヘッダの「履歴」、入口の棚の本「履歴と資格」から）。ヘッダ左上の「連絡先」からも GitHub / メールへ行ける" },
   { id: "F-04", name: "Skill の入れ方のコピー", where: "2 周目で作る", later: true },
   { id: "F-07", name: "公開終了と不明な URL の案内", where: "2 周目で作る", later: true },
   { id: "F-08", name: "リンクのプレビューカード", where: "後の周で作る", later: true },
   { id: "F-09", name: "検索エンジンへの掲載", where: "2 周目で作る（画面には現れない）", later: true }
 ];
 const checked = JSON.parse(localStorage.getItem("l-homepage-mock-checked") || "{}");
-const SCREEN_NAMES = { "S-01": "S-01 入口", "S-02": "S-02 ライブラリ", "S-03": "S-03 項目の詳細", "S-04": "S-04 能力の紹介" };
+const SCREEN_NAMES = { "S-01": "S-01 入口", "S-02": "S-02 ポートフォリオ", "S-03": "S-03 項目の詳細", "S-04": "S-04 履歴と資格" };
 
 function opt(label, pressed, fn) {
   const b = document.createElement("button");
@@ -891,7 +1087,7 @@ function renderAid() {
       opt("リンクが全部ある", state.links === "all", () => { state.links = "all"; render(); }),
       opt("GitHub だけ（ほかは未登録）", state.links === "min", () => { state.links = "min"; render(); })
     );
-    note = "LinkedIn、メール、技術プラットフォーム、web 履歴書のリンクは、登録したものだけが出ます（ヘッダ左上の「連絡先」の中も同じ）。得意な技術とリンクの中身は例です。";
+    note = "LinkedIn、メール、技術プラットフォーム、web 履歴書のリンクは、登録したものだけが出ます（ヘッダ左上の「連絡先」の中も同じ）。履歴と資格は profile.md の写しで、Zenn・Qiita と web 履歴書のリンクは例です。";
   } else {
     note = "この画面に切り替える状態はありません。読込中・エラー・権限なしもありません（ページは公開のときに作り終えてあるため）。スクリーンショットは仮の絵です。";
   }

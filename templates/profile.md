@@ -9,6 +9,8 @@ locales:
   zh:
     role: ""
 skills: []
+history: []
+credentials: []
 links:
   github: ""
   platforms: []

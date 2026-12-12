@@ -33,7 +33,8 @@ if (!reduced.matches) {
     if (document.documentElement.dataset.screen !== "S-01") {
       document.querySelectorAll<HTMLElement>(".rise").forEach((element, index) => element.style.setProperty("--i", String(index)));
     }
-    window.setTimeout(() => document.body.classList.remove("is-entering"), 900);
+    // 入口では、図面を引き終えたあとに棚の本が置かれる（最後の 1 冊が倒れ終わるのは約 1.2 秒後）
+    window.setTimeout(() => document.body.classList.remove("is-entering"), 1300);
   }
 }
 
@@ -79,12 +80,24 @@ if (nav && indicator) {
   });
 }
 
+// 入口の棚で押した本。画面の切り替えのあいだ、その本だけが上へ抜けていく
+let takenBook: HTMLAnchorElement | undefined;
+for (const book of document.querySelectorAll<HTMLAnchorElement>("a.book")) {
+  book.addEventListener("click", () => { takenBook = book; });
+}
+
 window.addEventListener("pageswap", (event) => {
   const swap = event as PageSwapEvent;
   if (!swap.viewTransition) return;
   const next = swap.activation?.entry?.url;
   if (!next) return;
   const nextPath = new URL(next).pathname;
+  if (takenBook?.pathname === nextPath) {
+    const book = takenBook;
+    book.style.viewTransitionName = "vt-book";
+    void swap.viewTransition.finished.finally(() => book.style.removeProperty("view-transition-name")).catch(() => {});
+  }
+  takenBook = undefined;
   const link = [...document.querySelectorAll<HTMLAnchorElement>("a[data-slug]")]
     .find((candidate) => candidate.pathname === nextPath);
   const heading = link?.closest("[data-item]")?.querySelector<HTMLElement>(".item-name");

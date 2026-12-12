@@ -125,3 +125,66 @@ test("requires two or three points in every language and accepts an optional pho
   assert.deepEqual(valid.diagnostics, []);
   assert.deepEqual(valid.content?.projects[0].screenshot.mobile, { width: 390, height: 844 });
 });
+
+test("reads history and credentials from the profile and checks their images", async (t) => {
+  const { root } = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const profile = join(root, "src/content/profile.md");
+  const base = await readFile(profile, "utf8");
+  const inspect = () => inspectContent(root, "2026-12-07", [identity("fixture")]);
+  const career = `history:
+  - period: 2026.04 –
+    locales:
+      ja: { title: 大学, note: 在学中, text: 学科。 }
+      en: { title: University, text: Department. }
+      zh: { title: 大学, text: 学科。 }
+credentials:
+  - badge: /credentials/aws-certified-cloud-practitioner.png
+    locales:
+      ja: { name: 資格, status: 取得済み }
+      en: { name: Credential, status: Earned }
+      zh: { name: 资格, status: 已取得 }
+  - mark: SAA
+    planned: true
+    locales:
+      ja: { name: 予定の資格, status: 予定 }
+      en: { name: Planned, status: Planned }
+      zh: { name: 计划资格, status: 计划 }
+`;
+  await writeFile(profile, base.replace("links:\n", `${career}links:\n`));
+  const valid = await inspect();
+  assert.deepEqual(valid.diagnostics, []);
+  assert.equal(valid.content?.profile.history[0].locales.ja.note, "在学中");
+  assert.deepEqual(valid.content?.profile.credentials[0].badge, { src: "/credentials/aws-certified-cloud-practitioner.png", width: 600, height: 600 });
+  assert.equal(valid.content?.profile.credentials[1].planned, true);
+
+  await writeFile(profile, base.replace("links:\n", `${career
+    .replace("/credentials/aws-certified-cloud-practitioner.png", "/credentials/missing.png")
+    .replace("mark: SAA", "mark: TOOLONG\n    badge: /images/outside.png")}links:\n`));
+  assert.deepEqual((await inspect()).diagnostics.map(({ field }) => field),
+    ["credentials[0].badge", "credentials[1]", "credentials[1].badge", "credentials[1].mark"]);
+});
+
+test("shows the career page, the entry shelf and an optional live site link", async (t) => {
+  const { root, file, markdown } = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const options = {
+    root,
+    now: new Date("2026-12-07T02:00:00Z"),
+    loadBaseline: async () => ({ entries: [identity("fixture")] }),
+  };
+  await writeFile(file, markdown.replace("projectUrl: https://example.org/source", "projectUrl: https://example.org/source\nliveUrl: notaurl"));
+  assert.deepEqual((await inspectContent(root, "2026-12-07", [identity("fixture")])).diagnostics.map(({ field }) => field), ["liveUrl"]);
+
+  await writeFile(file, markdown.replace("projectUrl: https://example.org/source", "projectUrl: https://example.org/source\nliveUrl: https://example.org/live"));
+  assert.equal(await runSite("build", [], options), 0);
+  const home = await readFile(join(root, "dist/index.html"), "utf8");
+  assert.match(home, /<a class="book is-main" data-id="S-01\.E-05"[^>]*href="\/library\/"/);
+  assert.match(home, /<a class="book" data-id="S-01\.E-06"[^>]*href="\/about\/"/);
+  assert.match(home, /class="text-link exhibit-live" href="https:\/\/example\.org\/live"/);
+  const detail = await readFile(join(root, "dist/library/fixture/index.html"), "utf8");
+  assert.match(detail, /data-id="S-03\.E-12"[^>]*href="https:\/\/example\.org\/live"/);
+  const about = await readFile(join(root, "dist/about/index.html"), "utf8");
+  assert.match(about, /<h1 class="page-title" data-id="S-04\.E-01">履歴と資格<\/h1>/);
+  assert.doesNotMatch(about, /data-id="S-04\.E-0[34]"|data-id="S-04\.E-1[02]"/);
+});

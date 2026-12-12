@@ -19,6 +19,8 @@ export interface ProjectPoint {
 export interface Project extends ProjectIdentity {
   publishedOn: string;
   projectUrl: string;
+  /** 動いている実物の URL（任意）。あると展示と詳細に「サイトを開く」が出る */
+  liveUrl?: string;
   technologies: string[];
   locales: Localized<{ name: string; tagline: string; points: ProjectPoint[] }>;
   body: Localized<string>;
@@ -33,10 +35,36 @@ export interface Project extends ProjectIdentity {
 export const exhibitLimit = 2;
 export const pointRange = { min: 2, max: 3 } as const;
 
+/** 履歴の 1 行。期間は表示用の文字列（例: 2026.10 –）。note は「インターン」「受講中」などの短い札 */
+export interface HistoryEntry {
+  period: string;
+  locales: Localized<{ title: string; text: string; note?: string }>;
+}
+
+/** public/ に置いた画像。幅と高さは内容の検査で読み取る */
+export interface PublicImage {
+  src: string;
+  width: number;
+  height: number;
+}
+
+/** 資格・受賞の 1 件。印は mark（短い文字）か badge（公式の画像）。certificate があると表彰状を開ける幅広の 1 件になる */
+export interface Credential {
+  mark?: string;
+  badge?: PublicImage;
+  certificate?: PublicImage;
+  planned: boolean;
+  locales: Localized<{ name: string; status: string }>;
+}
+
+export const publicImagePattern = /^\/credentials\/[a-z0-9-]+\.(png|webp|jpe?g)$/;
+
 export interface Profile {
   displayName: string;
   locales: Localized<{ role: string }>;
   skills: string[];
+  history: HistoryEntry[];
+  credentials: Credential[];
   links: {
     github: string;
     linkedin?: string;

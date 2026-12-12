@@ -24,11 +24,24 @@ const latest = libraryOrder(content.projects, language).exhibits;
             <p class="entry-role" data-id="S-01.E-03">{profile.locales[language].role}</p>
           </div>
           <p class="entry-desc" data-id="S-01.E-04">{text.entry}</p>
-          <div class="entry-actions">
-            <a class="btn-primary" data-id="S-01.E-05" data-f="F-02" href={pagePath(language, "/library/")}>
-              <span>{text.browse}</span><span class="arrow" aria-hidden="true">→</span>
-            </a>
-            <a class="text-link" data-id="S-01.E-06" data-f="F-06" href={pagePath(language, "/about/")}>{text.readAbout}</a>
+          {/* 棚の 2 冊: 主な行き先（ポートフォリオ）と履歴と資格。3 冊目は飾りで、2 冊目にもたれている */}
+          <div class="shelf">
+            <div class="shelf-books">
+              <a class="book is-main" data-id="S-01.E-05" data-f="F-02" href={pagePath(language, "/library/")}>
+                <span class="book-headband" aria-hidden="true"></span>
+                <span class="book-no" aria-hidden="true">01</span>
+                <span class="book-title">{text.library}</span>
+                <span class="book-imprint" aria-hidden="true">L-</span>
+              </a>
+              <a class="book" data-id="S-01.E-06" data-f="F-06" href={pagePath(language, "/about/")}>
+                <span class="book-headband" aria-hidden="true"></span>
+                <span class="book-no" aria-hidden="true">02</span>
+                <span class="book-title">{text.career}</span>
+                <span class="book-imprint" aria-hidden="true">L-</span>
+              </a>
+              <span class="book-lean" aria-hidden="true"></span>
+            </div>
+            <div class="shelf-board" aria-hidden="true"></div>
           </div>
         </div>
       </div>

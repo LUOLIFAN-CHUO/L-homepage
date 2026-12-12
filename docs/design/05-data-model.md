@@ -30,7 +30,7 @@ src/content/
     <slug>/
       index.md            # 共通属性、三語の名前・一言・本文
       screenshot.webp     # 同じ項目の画像。PNG / JPEG / WebP を許可
-  profile.md              # 表示名、三語の位置づけ、技術、外部リンク
+  profile.md              # 表示名、三語の位置づけ、技術、履歴、資格、外部リンク
 templates/
   project.md              # コピー元。検査・生成の走査外
 .local/
@@ -65,6 +65,7 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 | status | enum | 必須・不可 | `published` のみ。「公開手続きの対象」の意味で、実際に公開済みかどうかは T-03 で判定する | R-10-13 |
 | publishedOn | string | 必須・不可 | 実在する `YYYY-MM-DD`、実行開始の JST 日付以下。YAML の日付型への暗黙変換をせず文字列で読む。表示せず並び順に使う | R-10-2 / R-10-4、R-01-3 |
 | projectUrl | string | 必須・不可 | §2 の URL 共通規則。原型の「ソースを見る」に対応するプロジェクトのソース URL | R-03-5 / R-10-9 |
+| liveUrl | string | 省略可・不可 | 登録したときだけ URL 共通規則。動いている実物の URL。展示と S-03 の「サイトを開く」に使う。到達できるかは検査しない | ADR-018 |
 | technologies | array<string> | 必須・不可 | 1 要素以上、各要素は空でない。登録順で表示。言語により複製しない | R-10-9 |
 | screenshot | object | 必須・不可 | src と alt を持つ。mobileSrc は任意。以下の 3 行 | R-10-9 / N-04 |
 | screenshot.src | string | 必須・不可 | 同じ項目フォルダにある PNG / JPEG / WebP の相対パス。通常ファイルで画像として読めること。外部 URL、絶対パス、フォルダ外への移動、symlink は不可 | R-10-9 |
@@ -84,7 +85,7 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 
 **0 件・多件・ソート**: 全項目を公開日の降順、同日はその言語の名前の昇順に並べる。S-01 は先頭 2 件を展示、S-02 は先頭 2 件を展示、残りを小さなカードにする。同名・同日なら slug の ASCII 昇順で結果を確定する。名前の比較は `Intl.Collator` に言語 ja / en / zh-Hans と numeric false、sensitivity variant を指定し、ローカルと CI で同じ Node 実行環境を使う。公開日は表示しない。
 
-### T-02 能力の紹介
+### T-02 能力の紹介（履歴と資格）
 
 `src/content/profile.md` の YAML frontmatter に保存する。本文は不要で、非空の本文を置いたら形式エラー。プロジェクトと同じ欄を別に置いて整合を取る仕組みは作らない。
 
@@ -94,7 +95,14 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 | displayName | string | 必須・不可 | 本名のローマ字表記。原型の表示名と対応。本人が表記を確認する | R-06-2 / R-10-10、ADR-007 |
 | locales | object<ja,en,zh:object> | 全キー必須・不可 | 各値は role だけを持つ | R-05-3 / R-10-10 |
 | locales.{lang}.role | string | 各言語必須・不可 | 開発者としての位置づけの一文 | R-06-1 / R-10-10 |
-| skills | array<string> | 必須・不可 | 1 要素以上。各要素は非空、登録順、三語共通の技術名 | R-10-10 |
+| skills | array<string> | 必須・不可 | 1 要素以上。各要素は非空、登録順、三語共通の技術名。2026-12-12 から画面には出さない（ADR-017） | R-10-10 |
+| history | array<object> | 省略可・不可 | 省略は空と同じ。登録順に S-04 の年表へ出す。各要素は period / locales だけ | ADR-017 |
+| history[].period | string | 各要素必須・不可 | 表示用の期間（例 `2026.10 –`）。「–」か「-」で終わると今も続く行として扱う | ADR-017 |
+| history[].locales.{lang} | object | 全言語必須・不可 | title（所属・名前）、text（一言）は必須で非空。note（短い札）は省略可、書くなら非空 | ADR-017 |
+| credentials | array<object> | 省略可・不可 | 省略は空と同じ。登録順、表彰状のある件は最後に出す。各要素は mark / badge / certificate / planned / locales だけ | ADR-017 |
+| credentials[].mark / badge / certificate | string | どれか 1 つだけ必須 | mark は 4 文字以内の印の文字。badge（公式の画像）と certificate（表彰状の画像）は `/credentials/` の下の PNG / JPEG / WebP で、`public/` に実在し、拡張子と中身の形式が一致すること。symlink 不可。幅と高さを検査で読む | ADR-017 |
+| credentials[].planned | boolean | 省略可 | true で取得予定。点線の印で出す | ADR-017 |
+| credentials[].locales.{lang} | object | 全言語必須・不可 | name（資格名）、status（取得済み・予定などの状態）、どちらも非空 | ADR-017 |
 | links | object | 必須・不可 | 次の 6 種の欄だけを持つ | R-06-3 |
 | links.github | string | 必須・不可 | URL 共通規則。GitHub へのリンク | R-10-10 |
 | links.linkedin | string | 省略可・不可 | 登録したときだけ URL 共通規則。最大 1 件 | R-06-3 |
@@ -244,7 +252,7 @@ stateDiagram-v2
 | 対象 | 個人情報 | 保持・削除 | 根拠 |
 |------|----------|-----------|------|
 | T-01 / 参照画像 | 内容に本人が公開した情報が入り得る。訪問者の情報を集めない | ソースと Git 履歴で保持。初版は公開済みを削除しない。画像を差し替えたときも履歴は残る | N-08 / N-09、R-10-14 |
-| T-02 | 本人の表示名、公開リンク、登録したメール。写真・学歴・職歴の欄はない | 現行ファイルと Git 履歴で保持。任意リンクはキーの削除で次の成功版から非表示 | R-06-3 / R-06-4、N-08 / N-09 |
+| T-02 | 本人の表示名、公開リンク、登録したメール、履歴（学歴・職歴）と資格。写真の欄はない | 現行ファイルと Git 履歴で保持。任意リンクはキーの削除で次の成功版から非表示 | R-06-3 / R-06-4、N-08 / N-09 |
 | T-03 | 個人情報・秘密の値なし | 現行の成功基準を次の成功まで保持。ローカルコピーは再取得で置換できる。失敗を理由に基準を消さない。成功版のソースから内容を再構成できる | N-08 / N-10 |
 | 非公開要点 | 本人の非公開の下書き | 公開リポジトリの外で本人が管理。サイトの保持対象ではない | ADR-005 / N-06 |
 
@@ -269,11 +277,12 @@ stateDiagram-v2
 
 | 表示・操作 | 元の値・計算 | 要件 |
 |-----------|-------------|------|
-| S-01.E-02 / S-04.E-01、共通著作権 | T-02.displayName。著作権の年は UI の表示値として原型から移植 | F-01 / F-06 |
+| S-01.E-02 / S-04.E-02、共通著作権 | T-02.displayName。著作権の年は UI の表示値として原型から移植 | F-01 / F-06 |
 | S-01.E-03 / S-04.E-02 | T-02.locales.{lang}.role | F-01 / F-06 |
 | S-01.E-09 / S-02.E-03 / S-02.E-07 と件数・空の表示 | T-01 の並び順、locales.{lang}.name / tagline / points、kind、screenshot（mobileSrc を含む）、technologies の先頭 3 つ、urls | F-02 / R-02-7 |
-| S-03.E-02〜E-09 | T-01.kind / locales / body / screenshot / technologies / projectUrl | F-03 |
-| S-04.E-04 | T-02.skills、登録順 | F-06 |
+| S-03.E-02〜E-09 / E-12、展示の「サイトを開く」 | T-01.kind / locales / body / screenshot / technologies / projectUrl / liveUrl | F-03 |
+| S-04.E-10 | T-02.history、登録順。period の末尾で塗り分け | F-06 |
+| S-04.E-12 | T-02.credentials、登録順で表彰状のある件を最後 | F-06 |
 | C.E-09 / S-04.E-06 / S-04.E-07 | T-02.links を本書の順序と表示条件で抽出 | F-06 |
 | C.E-05 と全内部リンク | 固定言語集合 ja / en / zh、現在の言語、T-01.urls と 03-screens.md の画面ルート | F-05 |
 | サイト名、入口の説明、各固定ラベル | 原型の `UI` と ADR-009。アプリの固定文言として三語を移植し、項目と紹介に複製しない | F-01 / F-05 / N-05 |

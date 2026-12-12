@@ -4,8 +4,8 @@ import { dirname, extname, join, posix } from "node:path";
 import sharp from "sharp";
 import { isAlias, parseDocument, visit } from "yaml";
 import {
-  identity, languages, localized, parseSections, pointRange, slugPattern, validPublishedOn,
-  type Profile, type Project, type ProjectIdentity, type ProjectPoint, type SiteContent,
+  identity, languages, localized, parseSections, pointRange, publicImagePattern, slugPattern, validPublishedOn,
+  type Credential, type HistoryEntry, type Profile, type PublicImage, type Project, type ProjectIdentity, type ProjectPoint, type SiteContent,
 } from "./model.ts";
 
 type Fields = Record<string, unknown>;
@@ -139,7 +139,7 @@ async function readProject(
 ): Promise<ContentProject | undefined> {
   const before = diagnostics.length;
   const v = validate(file, diagnostics);
-  v.object(raw, "", ["schemaVersion", "slug", "kind", "status", "publishedOn", "projectUrl", "technologies", "screenshot", "locales"]);
+  v.object(raw, "", ["schemaVersion", "slug", "kind", "status", "publishedOn", "projectUrl", "liveUrl", "technologies", "screenshot", "locales"]);
   v.version(raw.schemaVersion);
 
   const slug = v.string(raw.slug, "slug", "标识名");
@@ -156,6 +156,7 @@ async function readProject(
     v.issue("publishedOn", `公开日期必须是有效的 YYYY-MM-DD，且不得晚于 ${today}。`);
   }
   const projectUrl = v.url(raw.projectUrl, "projectUrl", "项目链接");
+  const liveUrl = raw.liveUrl === undefined ? undefined : v.url(raw.liveUrl, "liveUrl", "网站链接");
   const technologies = v.strings(raw.technologies, "technologies", "使用的技术");
   const rawLocales = v.object(raw.locales, "locales", languages, "语言内容");
   const pointCounts = new Set<number>();
@@ -225,7 +226,7 @@ async function readProject(
   if (diagnostics.length !== before || !decoded) return;
   const { image, width, height } = decoded;
   return {
-    data: { ...identity(slug), publishedOn, projectUrl, technologies, locales, body,
+    data: { ...identity(slug), publishedOn, projectUrl, ...(liveUrl ? { liveUrl } : {}), technologies, locales, body,
       screenshot: { alt: descriptions, width, height,
         ...(mobile ? { mobile: { width: mobile.width, height: mobile.height } } : {}) } },
     image,
@@ -233,11 +234,96 @@ async function readProject(
   };
 }
 
-function readProfile(raw: Fields, body: string, diagnostics: Diagnostic[]): Profile | undefined {
+type Validator = ReturnType<typeof validate>;
+
+/** 任意の配列。書かれていなければ空として扱う */
+function optionalArray(value: unknown, path: string, v: Validator): unknown[] {
+  return value === undefined ? [] : v.array(value, path) ?? [];
+}
+
+function readHistory(value: unknown, v: Validator): HistoryEntry[] {
+  return optionalArray(value, "history", v).flatMap((item, index) => {
+    const path = `history[${index}]`;
+    const entry = v.object(item, path, ["period", "locales"]);
+    if (!entry) return [];
+    const period = v.string(entry.period, `${path}.period`, "期间");
+    const rawLocales = v.object(entry.locales, `${path}.locales`, languages, "语言内容");
+    const locales = localized((language) => {
+      const at = `${path}.locales.${language}`;
+      const local = rawLocales && v.object(rawLocales[language], at, ["title", "text", "note"], `${languageLabels[language]}语言内容`);
+      if (!local) return { title: "", text: "" };
+      const note = local.note === undefined ? undefined : v.string(local.note, `${at}.note`, `${languageLabels[language]}标签`);
+      return {
+        title: v.string(local.title, `${at}.title`, `${languageLabels[language]}名称`),
+        text: v.string(local.text, `${at}.text`, `${languageLabels[language]}说明`),
+        ...(note ? { note } : {}),
+      };
+    });
+    return [{ period, locales }];
+  });
+}
+
+function publicImage(value: unknown, path: string, v: Validator): PublicImage | undefined {
+  if (value === undefined) return;
+  const src = v.string(value, path, "图片路径");
+  if (src && !publicImagePattern.test(src)) v.issue(path, "图片路径必须是 /credentials/ 下的 png、webp 或 jpg 文件。");
+  return { src, width: 0, height: 0 };
+}
+
+function readCredentials(value: unknown, v: Validator): Credential[] {
+  return optionalArray(value, "credentials", v).flatMap((item, index) => {
+    const path = `credentials[${index}]`;
+    const entry = v.object(item, path, ["mark", "badge", "certificate", "planned", "locales"]);
+    if (!entry) return [];
+    const mark = entry.mark === undefined ? undefined : v.string(entry.mark, `${path}.mark`, "印的文字");
+    if (mark && Array.from(mark).length > 4) v.issue(`${path}.mark`, "印的文字最多 4 个字符。");
+    const badge = publicImage(entry.badge, `${path}.badge`, v);
+    const certificate = publicImage(entry.certificate, `${path}.certificate`, v);
+    if ([mark, badge, certificate].filter(Boolean).length !== 1) v.issue(path, "mark、badge、certificate 必须且只能填写一项。");
+    if (entry.planned !== undefined && typeof entry.planned !== "boolean") v.issue(`${path}.planned`, "字段类型不正确，应为 boolean。");
+    const rawLocales = v.object(entry.locales, `${path}.locales`, languages, "语言内容");
+    const locales = localized((language) => {
+      const at = `${path}.locales.${language}`;
+      const local = rawLocales && v.object(rawLocales[language], at, ["name", "status"], `${languageLabels[language]}语言内容`);
+      return local ? {
+        name: v.string(local.name, `${at}.name`, `${languageLabels[language]}名称`),
+        status: v.string(local.status, `${at}.status`, `${languageLabels[language]}状态`),
+      } : { name: "", status: "" };
+    });
+    return [{ ...(mark ? { mark } : {}), ...(badge ? { badge } : {}), ...(certificate ? { certificate } : {}), planned: entry.planned === true, locales }];
+  });
+}
+
+/** 資格の画像が public/ にあり、読める画像かを確かめ、幅と高さを入れる */
+async function readPublicImages(
+  root: string, credentials: Credential[], diagnostics: Diagnostic[], addHash: (name: string, bytes: Buffer) => void,
+) {
+  for (const [index, credential] of credentials.entries()) {
+    for (const field of ["badge", "certificate"] as const) {
+      const image = credential[field];
+      if (!image || !publicImagePattern.test(image.src)) continue;
+      try {
+        const path = join(root, "public", image.src);
+        const stat = await lstat(path);
+        if (!stat.isFile() || stat.isSymbolicLink()) throw new Error();
+        const bytes = await readFile(path);
+        addHash(image.src, bytes);
+        const meta = await sharp(bytes, { limitInputPixels: 50_000_000 }).metadata();
+        if (meta.format !== imageFormats[extname(image.src).toLowerCase()] || !meta.width || !meta.height) throw new Error();
+        image.width = meta.width;
+        image.height = meta.height;
+      } catch {
+        diagnostics.push({ file: profileFile, field: `credentials[${index}].${field}`, message: "无法读取图片文件。" });
+      }
+    }
+  }
+}
+
+function readProfile(raw: Fields, body: string, diagnostics: Diagnostic[], found: Credential[] = []): Profile | undefined {
   const before = diagnostics.length;
   const v = validate(profileFile, diagnostics);
   if (body.trim()) v.issue("$format", formatError);
-  v.object(raw, "", ["schemaVersion", "displayName", "locales", "skills", "links"]);
+  v.object(raw, "", ["schemaVersion", "displayName", "locales", "skills", "history", "credentials", "links"]);
   v.version(raw.schemaVersion);
   const displayName = v.string(raw.displayName, "displayName", "显示名");
   const skills = v.strings(raw.skills, "skills", "擅长的技术");
@@ -247,6 +333,11 @@ function readProfile(raw: Fields, body: string, diagnostics: Diagnostic[]): Prof
     const entry = rawLocales && v.object(rawLocales[language], path, ["role"], `${languageLabels[language]}语言内容`);
     return { role: entry ? v.string(entry.role, `${path}.role`, `${languageLabels[language]}定位`) : "" };
   });
+
+  const history = readHistory(raw.history, v);
+  const credentials = readCredentials(raw.credentials, v);
+  // 画像の検査は、ほかの欄に誤りがあっても行い、誤りをまとめて返す
+  found.push(...credentials);
 
   const links = v.object(raw.links, "links", ["github", "linkedin", "email", "platforms", "resume"], "链接");
   if (!links) return;
@@ -271,7 +362,7 @@ function readProfile(raw: Fields, body: string, diagnostics: Diagnostic[]): Prof
   }) ?? [];
 
   if (diagnostics.length === before) {
-    return { displayName, locales, skills, links: { github, platforms, linkedin, email, resume } };
+    return { displayName, locales, skills, history, credentials, links: { github, platforms, linkedin, email, resume } };
   }
 }
 
@@ -338,7 +429,9 @@ export async function inspectContent(root: string, today: string, published: Pro
       continue;
     }
     if (file === profileFile) {
-      profile = readProfile(markdown.data, markdown.body, diagnostics);
+      const credentials: Credential[] = [];
+      profile = readProfile(markdown.data, markdown.body, diagnostics, credentials);
+      await readPublicImages(root, credentials, diagnostics, addHash);
       continue;
     }
     const rawSlug = markdown.data.slug;

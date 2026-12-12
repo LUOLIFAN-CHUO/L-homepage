@@ -1,7 +1,7 @@
 ---
 import MarkedName from "./MarkedName.astro";
 import { mobileShotWidth, screenshotWidths, type Language, type Project } from "../content/model.ts";
-import { copy } from "../site/copy.ts";
+import { copy, externalTarget } from "../site/copy.ts";
 
 // 入口では「最新の項目」の h2 の下に置くので、名前の見出しを h3 にし、画像を先に読まない
 const { project, language, order, elementId, heading = "h2", eager = order === 1 } = Astro.props as {
@@ -46,6 +46,11 @@ const phone = shot.mobile && {
         <a class="btn-primary exhibit-open" href={project.urls[language]} data-f="F-03" data-slug={project.slug}>
           <span>{text.open}</span><span class="arrow" aria-hidden="true">→</span>
         </a>
+        {project.liveUrl && (
+          <a class="text-link exhibit-live" href={project.liveUrl} data-f="F-03" {...externalTarget(project.liveUrl)}>
+            {text.live}<span aria-hidden="true">↗</span>
+          </a>
+        )}
         <p class="exhibit-tech">{project.technologies.slice(0, 3).join(" · ")}</p>
       </div>
     </div>

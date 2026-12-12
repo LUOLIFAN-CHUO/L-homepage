@@ -5,6 +5,7 @@ kind: project
 status: published
 publishedOn: "2026-12-11"
 projectUrl: https://github.com/LUOLIFAN-CHUO/L-github-trending-ja
+liveUrl: https://github-trending-preview.a72228937.workers.dev/
 technologies: [TypeScript, GitHub Actions, Claude API, Cloudflare Workers]
 screenshot:
   src: ./screenshot.webp
