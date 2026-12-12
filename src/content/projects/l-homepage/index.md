@@ -8,10 +8,11 @@ projectUrl: https://github.com/LUOLIFAN-CHUO/L-homepage
 technologies: [Astro, TypeScript, React, Tailwind CSS]
 screenshot:
   src: ./screenshot.webp
+  mobileSrc: ./screenshot-mobile.webp
   alt:
-    ja: 紙色の背景に「L-ibrary」の文字と線画があるサイトの入口
-    en: The L-ibrary homepage with its paper-colored background and line drawing
-    zh: L-ibrary 首页，纸色背景上有站名和线稿
+    ja: 紙色の背景に「L-ibrary」の文字と線画、棚に立つ 2 冊の本があるサイトの入口
+    en: The L-ibrary homepage with its paper-colored background, line drawing and two books on a shelf
+    zh: L-ibrary 首页，纸色背景上有站名、线稿和书架上的两本书
 locales:
   ja:
     name: L-homepage
