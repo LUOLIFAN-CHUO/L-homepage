@@ -17,6 +17,9 @@ L-home の部屋の拡大画像では、家具を動かして配置を試せる�
 ## Consequences
 本機モードでは公開済みの版との照合を保証しない。アプリを更新したらプレビューを再起動する。デモの保存先はブラウザのプレビューのオリジンで、ファイルを直接開いたときの保存内容とは別になる。
 
+## 追記（2026-12-14）
+日本語・中国語で操作できる [L-home](https://luolifan-chuo.github.io/L-home/) を GitHub Pages で別途公開した。公開版の展示と詳細には既存の `liveUrl` を使う。間取りのモデルと概算寸法は表示するが、元の図面は公開しない。本機モードの詳細では引き続きローカルデモを優先する。
+
 ## References
 - [Astro のクライアントスクリプト](https://docs.astro.build/en/guides/client-side-scripts/)
 - [Sharp の WebP 出力](https://sharp.pixelplumbing.com/api-output/#webp)

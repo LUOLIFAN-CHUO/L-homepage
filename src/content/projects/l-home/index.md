@@ -4,6 +4,7 @@ slug: l-home
 kind: project
 status: published
 publishedOn: "2026-12-14"
+liveUrl: https://luolifan-chuo.github.io/L-home/
 technologies: [React, JavaScript, SVG, Canvas]
 screenshot:
   src: ./cover.webp

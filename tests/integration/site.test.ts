@@ -207,6 +207,9 @@ test("L-home uses an illustrated cover and four localized views without shipping
     assert.match(library, /illustrated-cover/);
     assert.match(library, /href="[^"]*\/library\/l-home\/"/);
     const detail = await readFile(join(root, "dist", prefix, "library/l-home/index.html"), "utf8");
+    for (const page of [library, detail]) {
+      assert.ok(page.includes('href="https://luolifan-chuo.github.io/L-home/"'));
+    }
     assert.equal(detail.match(/<figure\b/g)?.length, 4);
     assert.ok(detail.includes(label));
     assert.doesNotMatch(detail, /\/demo\/|file:\/\/|href="undefined"|\/media\/l-home-640.webp/);
