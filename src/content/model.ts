@@ -18,7 +18,19 @@ export interface ProjectPoint {
 
 export interface Project extends ProjectIdentity {
   publishedOn: string;
-  projectUrl: string;
+  /** 詳細の公開 URL を保ち、入口と一覧には載せない */
+  unlisted?: boolean;
+  cardLabel?: string;
+  projectUrl?: string;
+  /** 本機プレビューでのみ付ける。コンテンツからパスは受け取らない */
+  localDemoUrl?: string;
+  /** 指定時は screenshot を一覧の挿絵として使い、詳細に実画面を並べる */
+  gallery?: {
+    label: Localized<string>;
+    caption: Localized<string>;
+    width: number;
+    height: number;
+  }[];
   /** 動いている実物の URL（任意）。あると展示と詳細に「サイトを開く」が出る */
   liveUrl?: string;
   technologies: string[];
@@ -74,7 +86,17 @@ export interface Profile {
   };
 }
 
+/** 詳細 URL を持たず、一覧だけで読める過去の作品 */
+export interface ArchiveCard {
+  slug: string;
+  name: string;
+  label: string;
+  body: Localized<string>;
+  cover: { width: number; height: number; alt: Localized<string> };
+}
+
 export interface SiteContent {
+  archives: ArchiveCard[];
   profile: Profile;
   projects: Project[];
 }
@@ -107,9 +129,9 @@ export function sortedProjects(projects: readonly Project[], language: Language)
     || (a.slug < b.slug ? -1 : Number(a.slug !== b.slug)));
 }
 
-/** S-02 の並び: 代表に指定した項目を先に置き、それぞれの中は入口と同じ新しい順。先頭 exhibitLimit 件が展示になる。 */
+/** 入口と一覧に掲載する項目を新しい順に並べ、先頭 exhibitLimit 件を展示する。 */
 export function libraryOrder(projects: readonly Project[], language: Language): { exhibits: Project[]; others: Project[] } {
-  const sorted = sortedProjects(projects, language);
+  const sorted = sortedProjects(projects.filter((project) => !project.unlisted), language);
   return { exhibits: sorted.slice(0, exhibitLimit), others: sorted.slice(exhibitLimit) };
 }
 

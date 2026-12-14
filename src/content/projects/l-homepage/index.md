@@ -3,6 +3,7 @@ schemaVersion: 1
 slug: l-homepage
 kind: project
 status: published
+unlisted: true
 publishedOn: "2026-12-07"
 projectUrl: https://github.com/LUOLIFAN-CHUO/L-homepage
 technologies: [Astro, TypeScript, React, Tailwind CSS]

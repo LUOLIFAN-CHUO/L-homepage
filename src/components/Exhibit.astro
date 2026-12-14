@@ -10,6 +10,7 @@ const { project, language, order, elementId, heading = "h2", eager = order === 1
 const Heading = heading;
 const text = copy[language];
 const { name, tagline, points } = project.locales[language];
+const illustrated = Boolean(project.gallery);
 const shot = project.screenshot;
 const widths = screenshotWidths(shot.width);
 const file = (width: number) => `/media/${project.slug}-${width}.webp`;
@@ -19,16 +20,16 @@ const phone = shot.mobile && {
 };
 ---
 <li>
-  <article class:list={["exhibit", { "is-flipped": order % 2 === 0 }]} data-id={elementId} data-item
+  <article class:list={["exhibit", { "is-flipped": order % 2 === 0, illustrated }]} data-id={elementId} data-item
            data-suffix={name.startsWith("L-") ? name.slice(2) : undefined}>
-    <div class="exhibit-stage">
-      <div class="browser-frame">
+    <div class={illustrated ? "illustrated-cover" : "exhibit-stage"}>
+      <div class={illustrated ? undefined : "browser-frame"}>
         <img src={file(widths[0])} srcset={widths.map((width) => `${file(width)} ${width}w`).join(", ")}
-             sizes="(max-width: 767px) calc(100vw - 80px), 560px"
+             sizes={illustrated ? "(max-width: 767px) calc(100vw - 40px), 675px" : "(max-width: 767px) calc(100vw - 80px), 560px"}
              width={shot.width} height={shot.height} alt={shot.alt[language]}
              loading={eager ? "eager" : "lazy"} decoding="async" />
       </div>
-      {phone && (
+      {!illustrated && phone && (
         <div class="exhibit-phone" aria-hidden="true">
           <img src={`/media/${project.slug}-mobile.webp`} width={phone.width} height={phone.height} alt=""
                loading={eager ? "eager" : "lazy"} decoding="async" />
@@ -37,21 +38,25 @@ const phone = shot.mobile && {
     </div>
     <div class="exhibit-info">
       <p class="item-no"><span class="item-order">{String(order).padStart(2, "0")}</span><span class="kind-tag">{text.project}</span></p>
-      <Heading class="item-name exhibit-name"><MarkedName name={name} /></Heading>
+      <Heading class:list={["item-name exhibit-name", { "long-name": illustrated && name.length > 12 }]}><MarkedName name={name} /></Heading>
       <p class="exhibit-tagline">{tagline}</p>
-      <dl class="exhibit-points">
-        {points.map((point) => <div><dt>{point.label}</dt><dd>{point.text}</dd></div>)}
-      </dl>
+      {illustrated ? (
+        <p class="cover-intro">{points[1].text}</p>
+      ) : (
+        <dl class="exhibit-points">
+          {points.map((point) => <div><dt>{point.label}</dt><dd>{point.text}</dd></div>)}
+        </dl>
+      )}
       <div class="exhibit-foot">
         <a class="btn-primary exhibit-open" href={project.urls[language]} data-f="F-03" data-slug={project.slug}>
-          <span>{text.open}</span><span class="arrow" aria-hidden="true">→</span>
+          <span>{illustrated ? text.viewScreens : text.open}</span><span class="arrow" aria-hidden="true">→</span>
         </a>
         {project.liveUrl && (
           <a class="text-link exhibit-live" href={project.liveUrl} data-f="F-03" {...externalTarget(project.liveUrl)}>
             {text.live}<span aria-hidden="true">↗</span>
           </a>
         )}
-        <p class="exhibit-tech">{project.technologies.slice(0, 3).join(" · ")}</p>
+        {!illustrated && <p class="exhibit-tech">{project.technologies.slice(0, 3).join(" · ")}</p>}
       </div>
     </div>
   </article>

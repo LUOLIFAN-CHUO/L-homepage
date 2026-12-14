@@ -64,9 +64,12 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 | kind | enum | 必須・不可 | `project` のみ。Skill と技術ノートのファイルを混在させない | R-10-2、1 周目の範囲 |
 | status | enum | 必須・不可 | `published` のみ。「公開手続きの対象」の意味で、実際に公開済みかどうかは T-03 で判定する | R-10-13 |
 | publishedOn | string | 必須・不可 | 実在する `YYYY-MM-DD`、実行開始の JST 日付以下。YAML の日付型への暗黙変換をせず文字列で読む。表示せず並び順に使う | R-10-2 / R-10-4、R-01-3 |
-| projectUrl | string | 必須・不可 | §2 の URL 共通規則。原型の「ソースを見る」に対応するプロジェクトのソース URL | R-03-5 / R-10-9 |
+| unlisted | boolean | 任意・不可 | true の場合も詳細 URL と公開済みの照合を保ち、入口と一覧の表示・件数・採番から外す。省略時は false | R-01-5 / R-02-7 |
+| cardLabel | string | 任意・不可 | 小さなカード用の三語共通の種類名。省略時は各言語のプロジェクト表記を使う | R-02-7 |
+| projectUrl | string | gallery があるときだけ省略可・不可 | §2 の URL 共通規則。原型の「ソースを見る」に対応するプロジェクトのソース URL | R-03-5 / R-10-9 |
 | liveUrl | string | 省略可・不可 | 登録したときだけ URL 共通規則。動いている実物の URL。展示と S-03 の「サイトを開く」に使う。到達できるかは検査しない | ADR-018 |
 | technologies | array<string> | 必須・不可 | 1 要素以上、各要素は空でない。登録順で表示。言語により複製しない | R-10-9 |
+| gallery | array<object> | 省略可・不可 | 1 枚以上。各 src は screenshot.src と同じ規則。label と caption は三語の非空文字列。指定時は screenshot を表紙に使い、要点の 1 件目の text を詳細の導入、2 件目を展示の説明に使う | ADR-019 |
 | screenshot | object | 必須・不可 | src と alt を持つ。mobileSrc は任意。以下の 3 行 | R-10-9 / N-04 |
 | screenshot.src | string | 必須・不可 | 同じ項目フォルダにある PNG / JPEG / WebP の相対パス。通常ファイルで画像として読めること。外部 URL、絶対パス、フォルダ外への移動、symlink は不可 | R-10-9 |
 | screenshot.mobileSrc | string | 省略可・不可 | スマホ画面のスクリーンショット。書くなら src と同じ制約。S-02 の展示で主のスクリーンショットに重ねる飾りで、代替テキストは持たない | R-10-9 / R-02-7 |
@@ -78,6 +81,8 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 | body.{lang} | string（派生） | 各言語必須・不可 | 言語節の本文。1 つ以上の非空の文章段落。frontmatter に重複して保存しない | R-03-2 / R-10-2 |
 | sourcePath | string（派生） | 必須・不可 | リポジトリ相対の `src/content/projects/{slug}/index.md`。手で書かない | R-10-3 / N-08 |
 | urls.{lang} | string（派生） | 全キー必須・不可 | ja: `/library/{slug}/`、en: `/en/library/{slug}/`、zh: `/zh/library/{slug}/`。手で書かない | R-03-1 / R-05-5 |
+
+**一覧専用の過去の作品**（ADR-020）: `src/content/archives/<slug>/index.md` に `name`（名前）、`label`（種類）、`cover`（screenshot.src と同じ制約）、`alt`（三語の代替テキスト）を置く。本文の三語は下記と同じ規則で読み、各言語の紹介として表示する。公開 URL、詳細ページ、公開日、ソース URL は持たない。既存項目の移動先には使わない。
 
 **本文の読み方**: frontmatter の後の区切りは、行全体が `# ja` / `# en` / `# zh` のものに限る。順序違い、重複、最初の区切り前の非空文字は形式エラー。言語節の欠落または空の本文は該当言語の body の不足として報告する。例として英語の節がない場合は `body.en` に `英语正文不能为空。` を出し、ほかの言語を引き続き検査する（AC-10-2）。初版の本文は各節を空行で段落に分け、テキストをエスケープして原型の `.prose` の段落にする。Markdown の見出し・コードブロック・表・リストを別の表示部品として解釈する機能は初版に追加しない。文中の記号は文字として表示する。frontmatter と本文のどちらにもコードを実行する表現を許可しない。
 

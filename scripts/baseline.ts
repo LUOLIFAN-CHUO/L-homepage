@@ -154,6 +154,10 @@ async function repository(root: string): Promise<string> {
 async function releaseEntries(root: string, commit: string): Promise<ProjectIdentity[]> {
   await git(root, ["fetch", "--quiet", "--no-tags", "origin", "refs/heads/main:refs/remotes/origin/main"]);
   await git(root, ["merge-base", "--is-ancestor", commit, "refs/remotes/origin/main"]);
+  return entriesAtCommit(root, commit);
+}
+
+export async function entriesAtCommit(root: string, commit: string): Promise<ProjectIdentity[]> {
   const gitPaths = await git(root, ["ls-tree", "-rz", "--name-only", commit, "--", "src/content/projects/"]);
   const paths = gitPaths ? gitPaths.split("\0").filter((file) => /\.mdx?$/i.test(file)) : [];
   const entries: ProjectIdentity[] = [];

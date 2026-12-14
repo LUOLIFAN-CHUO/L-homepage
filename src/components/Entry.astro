@@ -8,7 +8,7 @@ const { content, language } = Astro.props as { content: SiteContent; language: L
 const { profile } = content;
 const text = copy[language];
 // ライブラリの先頭と同じ展示を、新しい順に最大 2 件
-const latest = libraryOrder(content.projects, language).exhibits;
+const { exhibits: latest, others } = libraryOrder(content.projects, language);
 ---
 <section class="screen is-active" id="S-01" data-f="F-01">
   <div class="entry">
@@ -54,6 +54,11 @@ const latest = libraryOrder(content.projects, language).exhibits;
             <Exhibit project={project} language={language} order={index + 1} elementId={`S-01.E-09.${index + 1}`} heading="h3" eager={false} />
           ))}
         </ul>
+        {(others.length > 0 || content.archives.length > 0) && (
+          <a class="text-link entry-more" href={pagePath(language, "/library/#more")} data-id="S-01.E-12" data-f="F-02">
+            {text.more}<span aria-hidden="true">→</span>
+          </a>
+        )}
       </div>
     )}
   </div>

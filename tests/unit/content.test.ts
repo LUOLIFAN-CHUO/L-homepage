@@ -28,4 +28,7 @@ test("shows the newest two projects as exhibits and the rest as cards", () => {
   assert.deepEqual(exhibits.map(({ slug }) => slug), ["new", "a-same"]);
   assert.deepEqual(others.map(({ slug }) => slug), ["b-same", "old"]);
   assert.deepEqual(libraryOrder(projects.slice(0, 1), "ja"), { exhibits: [projects[0]], others: [] });
+  const unlisted = { ...project("hidden", "2026-04-01"), unlisted: true };
+  assert.deepEqual(libraryOrder([unlisted, ...projects], "ja"), { exhibits, others });
+  assert.deepEqual(libraryOrder([unlisted], "ja"), { exhibits: [], others: [] });
 });

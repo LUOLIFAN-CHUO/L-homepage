@@ -1,0 +1,70 @@
+---
+import { screenshotWidths, type Language, type Project } from "../content/model.ts";
+import { copy } from "../site/copy.ts";
+
+const { slides, slug, language } = Astro.props as {
+  slides: NonNullable<Project["gallery"]>; slug: string; language: Language;
+};
+const label = copy[language].screens;
+---
+<section class="gallery" data-id="S-03.E-05" aria-label={label}>
+  <div class="gallery-toolbar" hidden>
+    <span class="kind-tag">{label}</span>
+    <div class="gallery-options" role="group" aria-label={label}>
+      {slides.map((slide, index) => (
+        <button type="button" aria-controls={`slide-${index}`} aria-pressed={index === 0}>{slide.label[language]}</button>
+      ))}
+    </div>
+  </div>
+  <div aria-live="polite">
+    {slides.map((slide, index) => {
+      const widths = screenshotWidths(slide.width);
+      const file = (width: number) => `/media/${slug}/${index + 1}-${width}.webp`;
+      return (
+        <figure id={`slide-${index}`} class:list={{ portrait: slide.height > slide.width }}>
+          <a href={file(widths[widths.length - 1])} target="_blank" rel="noopener noreferrer">
+            <img src={file(widths[0])} srcset={widths.map((width) => `${file(width)} ${width}w`).join(", ")}
+                 sizes={slide.height > slide.width ? "440px" : "(max-width: 767px) calc(100vw - 40px), min(calc(100vw - 96px), 1088px)"}
+                 width={slide.width} height={slide.height} alt={slide.label[language]}
+                 loading={index ? "lazy" : "eager"} decoding="async" />
+            <span class="text-link">{copy[language].enlarge}<span aria-hidden="true">↗</span></span>
+          </a>
+          <figcaption>{slide.caption[language]}</figcaption>
+        </figure>
+      );
+    })}
+  </div>
+</section>
+<script>
+  // スクリプトが動かない場合も全画面を順番に読めるようにする。
+  for (const gallery of document.querySelectorAll(".gallery")) {
+    const buttons = gallery.querySelectorAll("button");
+    const figures = gallery.querySelectorAll("figure");
+    function show(selected: number) {
+      buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === selected)));
+      figures.forEach((figure, i) => figure.hidden = i !== selected);
+    }
+    buttons.forEach((button, i) => button.addEventListener("click", () => show(i)));
+    show(0);
+    gallery.querySelector<HTMLElement>(".gallery-toolbar")!.hidden = false;
+  }
+</script>
+
+<style>
+  .gallery-toolbar, .gallery-options { display: flex; justify-content: space-between; align-items: center; gap: var(--space-8); }
+  .gallery-toolbar { border-block: var(--border); padding-block: var(--space-1); margin-bottom: var(--space-4); }
+  button { font: inherit; font-size: var(--text-sm); padding: 0; min-height: 44px; background: none; color: inherit; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
+  button:hover, button[aria-pressed="true"] { color: var(--color-main-700); border-color: currentColor; }
+  figure { margin: 0; display: flow-root; }
+  figure a { display: block; cursor: zoom-in; }
+  figure .text-link { float: right; min-height: 0; margin: var(--space-3) 0 var(--space-2) var(--space-4); }
+  figure a:hover .text-link { color: var(--color-main-700); }
+  img { display: block; width: 100%; height: auto; border: var(--border); background: var(--color-surface); }
+  .portrait img { margin-inline: auto; width: auto; max-width: min(100%, 440px); max-height: 68svh; }
+  figcaption { margin-top: var(--space-3); color: var(--color-text-meta); font-size: var(--text-sm); }
+  @media (max-width: 767px) {
+    .kind-tag { display: none; }
+    .gallery-options { width: 100%; gap: var(--space-1); flex-wrap: wrap; }
+    button { font-size: var(--text-xs); }
+  }
+</style>

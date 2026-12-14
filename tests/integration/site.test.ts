@@ -6,7 +6,7 @@ import test from "node:test";
 import sharp from "sharp";
 import { identity } from "../../src/content/model.ts";
 import { inspectContent } from "../../src/content/read.ts";
-import { runSite } from "../../scripts/site.ts";
+import { runSite, stageLocalDemo } from "../../scripts/site.ts";
 
 async function fixture() {
   const root = await mkdtemp(join(tmpdir(), "l-ibrary-test-"));
@@ -15,6 +15,7 @@ async function fixture() {
   }
   await symlink(new URL("../../node_modules", import.meta.url), join(root, "node_modules"), "dir");
   await rm(join(root, "src/content/projects"), { recursive: true, force: true });
+  await rm(join(root, "src/content/archives"), { recursive: true, force: true });
   const projectPath = join(root, "src/content/projects/fixture");
   await mkdir(projectPath, { recursive: true });
   await writeFile(join(root, "src/content/profile.md"), `---
@@ -85,6 +86,7 @@ test("builds three languages and rejects changes without replacing the previous 
   const home = await readFile(join(root, "dist/index.html"), "utf8");
   assert.match(home, /<article class="exhibit" data-id="S-01\.E-09\.1"/);
   assert.match(home, /<h3 class="item-name exhibit-name"/);
+  assert.doesNotMatch(home, /library\/#more/);
   const styles = await readFile(join(root, "dist/fonts.css"), "utf8");
   assert.match(styles, /Shippori Mincho/);
   assert.ok(Buffer.byteLength(styles) < 60_000);
@@ -99,9 +101,10 @@ test("builds three languages and rejects changes without replacing the previous 
 test("aggregates independent errors and protects already published project URLs", async (t) => {
   const { root, file, markdown } = await fixture();
   t.after(() => rm(root, { recursive: true, force: true }));
-  await writeFile(file, markdown.replace("2026-12-06", "2026-12-08").replace("English paragraphs.", ""));
+  await writeFile(file, markdown.replace("2026-12-06", "2026-12-08").replace("English paragraphs.", "")
+    .replace("status: published", 'status: published\nunlisted: "false"'));
   const result = await inspectContent(root, "2026-12-07", [identity("previous-release")]);
-  assert.deepEqual(result.diagnostics.map(({ field }) => field), ["body.en", "publishedOn", "slug"]);
+  assert.deepEqual(result.diagnostics.map(({ field }) => field), ["body.en", "publishedOn", "unlisted", "slug"]);
   assert.equal(result.content, undefined);
 });
 
@@ -187,4 +190,92 @@ test("shows the career page, the entry shelf and an optional live site link", as
   const about = await readFile(join(root, "dist/about/index.html"), "utf8");
   assert.match(about, /<h1 class="page-title" data-id="S-04\.E-01">履歴と資格<\/h1>/);
   assert.doesNotMatch(about, /data-id="S-04\.E-0[34]"|data-id="S-04\.E-1[02]"/);
+});
+
+test("L-home uses an illustrated cover and four localized views without shipping the local demo", async (t) => {
+  const { root } = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const path = "src/content/projects/l-home";
+  await cp(new URL("../../" + path, import.meta.url), join(root, path), { recursive: true });
+  const options = {
+    root, now: new Date("2026-12-14T03:00:00Z"),
+    loadBaseline: async () => ({ entries: [identity("fixture")] }),
+  };
+  assert.equal(await runSite("build", [], options), 0);
+  for (const [prefix, label] of [["", "編集画面"], ["en/", "Editor"], ["zh/", "编辑器"]]) {
+    const library = await readFile(join(root, "dist", prefix, "library/index.html"), "utf8");
+    assert.match(library, /illustrated-cover/);
+    assert.match(library, /href="[^"]*\/library\/l-home\/"/);
+    const detail = await readFile(join(root, "dist", prefix, "library/l-home/index.html"), "utf8");
+    assert.equal(detail.match(/<figure\b/g)?.length, 4);
+    assert.ok(detail.includes(label));
+    assert.doesNotMatch(detail, /\/demo\/|file:\/\/|href="undefined"|\/media\/l-home-640.webp/);
+    assert.match(detail, /\/media\/l-home\/1-1280.webp/);
+  }
+  assert.ok(!(await readdir(join(root, "dist"))).includes("demo"));
+  const file = join(root, path, "index.md");
+  await writeFile(file, (await readFile(file, "utf8")).replace("./editor.webp", "../absent.webp"));
+  const invalid = await inspectContent(root, "2026-12-14");
+  assert.deepEqual(invalid.diagnostics.map(({ field }) => field), ["gallery[0].src"]);
+});
+
+test("local mode is preview-only and only stages the standalone L-home file when available", async (t) => {
+  const base = await mkdtemp(join(tmpdir(), "l-ibrary-demo-"));
+  t.after(() => rm(base, { recursive: true, force: true }));
+  const root = join(base, "L-ibrary");
+  const stage = join(root, ".local", "preview");
+  assert.equal(await runSite("build", ["--local"], { root }), 2);
+  assert.equal(await stageLocalDemo(root, stage), undefined);
+  const app = join(base, "L-home/dist");
+  await mkdir(app, { recursive: true });
+  await writeFile(join(app, "L-home.html"), "<title>Demo</title>");
+  await writeFile(join(app, "private.txt"), "private");
+  assert.equal(await stageLocalDemo(root, stage), "/demo/l-home.html");
+  assert.deepEqual(await readdir(join(stage, "public/demo")), ["l-home.html"]);
+  assert.equal(await readFile(join(stage, "public/demo/l-home.html"), "utf8"), "<title>Demo</title>");
+});
+
+test("Trending keeps both links and private case studies open from small cards in all languages", async (t) => {
+  const { root } = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const dir of ["projects/l-home", "projects/l-github-trending-ja", "projects/ai-news-bot", "projects/resident-portal", "projects/l-homepage"]) {
+    const path = "src/content/" + dir;
+    await cp(new URL("../../" + path, import.meta.url), join(root, path), { recursive: true });
+  }
+  const options = {
+    root, now: new Date("2026-12-14T03:00:00Z"),
+    loadBaseline: async () => ({ entries: [identity("l-github-trending-ja"), identity("l-homepage")] }),
+  };
+  assert.equal(await runSite("build", [], options), 0);
+  for (const prefix of ["", "en/", "zh/"]) {
+    const dir = join(root, "dist", prefix);
+    const library = await readFile(join(dir, "library/index.html"), "utf8");
+    assert.equal(library.match(/<article class="exhibit /g)?.length, 2);
+    assert.equal(library.match(/class="mini-card/g)?.length, 3);
+    assert.ok(library.indexOf("fixture-320.webp") < library.indexOf("AI News Bot"));
+    assert.ok(library.indexOf("AI News Bot") < library.indexOf("Resident Portal"));
+    for (const [slug, label, count] of [["ai-news-bot", "Slack Bot", 2], ["resident-portal", "Web App", 3]] as const) {
+      assert.ok(library.includes(`href="/${prefix}library/${slug}/"`));
+      assert.ok(library.includes(label));
+      const page = await readFile(join(dir, "library", slug, "index.html"), "utf8");
+      assert.equal(page.match(/<figure\b/g)?.length, count);
+      assert.ok(page.includes(`href="/media/${slug}/1-`));
+      assert.doesNotMatch(page, /data-id="S-03\.E-(09|12|13)"|\/demo\/|file:\/\//);
+    }
+    const home = await readFile(join(dir, "index.html"), "utf8");
+    assert.doesNotMatch(home, /AI News Bot|Resident Portal|l-homepage/i);
+    assert.ok(home.includes(`href="/${prefix}library/#more"`));
+    assert.match(library, /id="more"/);
+    assert.doesNotMatch(library, /l-homepage/i);
+    assert.match(await readFile(join(dir, "library/l-homepage/index.html"), "utf8"), /L-homepage/);
+    assert.deepEqual((await readdir(join(dir, "library"))).sort(), ["ai-news-bot", "fixture", "index.html", "l-github-trending-ja", "l-home", "l-homepage", "resident-portal"]);
+    const detail = await readFile(join(dir, "library/l-github-trending-ja/index.html"), "utf8");
+    assert.match(detail, /href="https:\/\/github-trending-preview\.a72228937\.workers\.dev\/"/);
+    assert.match(detail, /href="https:\/\/github.com\/LUOLIFAN-CHUO\/L-github-trending-ja"/);
+    assert.equal(detail.match(/<figure\b/g)?.length, 2);
+  }
+  const file = join(root, "src/content/projects/ai-news-bot/index.md");
+  await writeFile(file, (await readFile(file, "utf8")).split("# zh")[0]);
+  const result = await inspectContent(root, "2026-12-14");
+  assert.deepEqual(result.diagnostics.map(({ field }) => field), ["body.zh"]);
 });

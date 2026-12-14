@@ -1,13 +1,13 @@
 import { spawn } from "node:child_process";
 import { createReadStream } from "node:fs";
-import { cp, mkdir, mkdtemp, open, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, cp, lstat, mkdir, mkdtemp, open, rename, rm, stat, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { inspectContent } from "../src/content/read.ts";
 import { mobileShotWidth, screenshotWidths, tokyoDate, type ProjectIdentity, type SiteContent } from "../src/content/model.ts";
-import { loadLocalSettings, pagesSettings, syncBaseline, type Baseline } from "./baseline.ts";
+import { entriesAtCommit, loadLocalSettings, pagesSettings, syncBaseline, type Baseline } from "./baseline.ts";
 import { bundleFonts } from "./fonts.ts";
 
 type Command = "check" | "build" | "preview";
@@ -37,7 +37,7 @@ class SiteError extends Error {
 const help: Record<Command, string> = {
   check: "内容检查 — 检查全部项目和个人介绍，不修改文件、不发布。\n用法：npm run content:check [-- --help]\n选项：--help  显示帮助并退出。",
   build: "网站生成 — 检查内容和代码，再生成正式页面，不发布。\n用法：npm run build [-- --help]\n选项：--help  显示帮助并退出。",
-  preview: "网站预览 — 检查并生成正式页面，然后仅在本机访问。\n用法：npm run preview [-- --port <number>]\n      npm run preview -- --help\n选项：--port <number>  本机端口，默认 4321，范围 1024–65535。\n      --help           显示帮助并退出。",
+  preview: "网站预览 — 检查并生成正式页面，然后仅在本机访问。\n用法：npm run preview [-- --local] [--port <number>]\n      npm run preview -- --help\n选项：--local          以当前 Git 提交为基准，仅生成临时预览，启用本地演示。\n      --port <number>  本机端口，默认 4321，范围 1024–65535。\n      --help           显示帮助并退出。",
 };
 
 function oneLine(value: string) {
@@ -46,10 +46,12 @@ function oneLine(value: string) {
 
 function parseArguments(command: Command, args: string[]) {
   if (args.length === 1 && args[0] === "--help") return { help: true, port: 4321 };
-  if (!args.length) return { help: false, port: 4321 };
+  const local = command === "preview" && args[0] === "--local";
+  if (local) args = args.slice(1);
+  if (!args.length) return { help: false, port: 4321, local };
   if (command === "preview" && args.length === 2 && args[0] === "--port" && /^\d+$/.test(args[1])) {
     const port = Number(args[1]);
-    if (port >= 1024 && port <= 65535) return { help: false, port };
+    if (port >= 1024 && port <= 65535) return { help: false, port, local };
   }
   throw new SiteError("E-USAGE", `参数无效：${oneLine(args.join(" "))}。请使用 --help 查看用法。`);
 }
@@ -133,20 +135,50 @@ async function astro(root: string, stage: string, command: "check" | "build", si
   if (output.trim()) console.log(output.trimEnd());
 }
 
+// 兄弟プロジェクトの単一 HTML だけを一時プレビューに置く。公開用の dist には入れない。
+export async function stageLocalDemo(root: string, stage: string) {
+  const source = resolve(root, "../L-home/dist/L-home.html");
+  const info = await lstat(source).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (!info?.isFile()) return;
+  const directory = join(stage, "public", "demo");
+  await mkdir(directory, { recursive: true });
+  await copyFile(source, join(directory, "l-home.html"));
+  return "/demo/l-home.html";
+}
+
 async function stageSite(
   root: string, stage: string,
   content: SiteContent,
-  projects: Awaited<ReturnType<typeof inspectContent>>["projects"],
+  { projects, archives }: Pick<Awaited<ReturnType<typeof inspectContent>>, "projects" | "archives">,
 ) {
   await cp(join(root, "public"), join(stage, "public"), { recursive: true });
   await bundleFonts(root, join(stage, "public"), content);
   const assets = join(stage, "public", "media");
   await mkdir(assets, { recursive: true });
   await writeFile(join(stage, "site.json"), JSON.stringify(content));
-  for (const { data, image, mobileImage } of projects) {
-    for (const width of screenshotWidths(data.screenshot.width)) {
+  async function variants(image: Buffer, name: string, originalWidth: number) {
+    for (const width of screenshotWidths(originalWidth)) {
       await sharp(image).autoOrient().resize({ width }).webp({ quality: 84 })
-        .toFile(join(assets, `${data.slug}-${width}.webp`));
+        .toFile(join(assets, `${name}-${width}.webp`));
+    }
+  }
+  if (archives.length) {
+    const cards = join(stage, "public", "archives");
+    await mkdir(cards, { recursive: true });
+    for (const { data, image } of archives) {
+      await sharp(image).autoOrient().resize({ width: Math.min(768, data.cover.width) })
+        .webp({ quality: 88 }).toFile(join(cards, `${data.slug}.webp`));
+    }
+  }
+  for (const { data, image, mobileImage, galleryImages } of projects) {
+    await variants(image, data.slug, data.screenshot.width);
+    if (data.gallery) {
+      await mkdir(join(assets, data.slug));
+      for (const [index, slide] of data.gallery.entries()) {
+        await variants(galleryImages[index], `${data.slug}/${index + 1}`, slide.width);
+      }
     }
     if (mobileImage && data.screenshot.mobile) {
       await sharp(mobileImage).autoOrient().resize({ width: Math.min(mobileShotWidth, data.screenshot.mobile.width) })
@@ -219,8 +251,13 @@ export async function runSite(command: Command, args: string[], options: SiteOpt
 
     let entries: ProjectIdentity[];
     try {
-      loadLocalSettings(root);
-      entries = (await (options.loadBaseline ?? ((cwd) => syncBaseline(cwd, pagesSettings())))(root)).entries;
+      if (argsResult.local) {
+        entries = await entriesAtCommit(root, "HEAD");
+        console.log("本地预览：按当前 Git 提交检查已有项目，不核对线上发布记录。");
+      } else {
+        loadLocalSettings(root);
+        entries = (await (options.loadBaseline ?? ((cwd) => syncBaseline(cwd, pagesSettings())))(root)).entries;
+      }
     } catch {
       assertRunning();
       throw new SiteError("E-BASELINE");
@@ -235,14 +272,19 @@ export async function runSite(command: Command, args: string[], options: SiteOpt
       console.error(`内容检查失败：共 ${result.diagnostics.length} 个问题。未发布任何内容。`);
       return 1;
     }
-    console.log(`内容检查通过：项目 ${result.content.projects.length} 项，介绍 1 份，语言 ja/en/zh。`);
+    console.log(`内容检查通过：项目 ${result.content.projects.length} 项，过往作品 ${result.content.archives.length} 项，介绍 1 份，语言 ja/en/zh。`);
     console.log("请确认内容属实、三语含义一致，并已通读日语。");
     if (command === "check") return 0;
 
     try {
       await mkdir(join(root, ".local"), { recursive: true });
       work = await mkdtemp(join(root, ".local", "build-"));
-      await stageSite(root, work, result.content, result.projects);
+      const home = result.content.projects.find((project) => project.slug === "l-home");
+      if (argsResult.local && home) {
+        home.localDemoUrl = await stageLocalDemo(root, work);
+        if (!home.localDemoUrl) console.warn("未找到 ../L-home/dist/L-home.html，已隐藏本地演示入口。");
+      }
+      await stageSite(root, work, result.content, result);
     } catch {
       throw new SiteError("E-OUTPUT");
     }
@@ -253,11 +295,11 @@ export async function runSite(command: Command, args: string[], options: SiteOpt
     assertRunning();
     if (!current.content || current.digest !== result.digest) throw new SiteError("E-INPUT_CHANGED");
     try {
-      await commitOutput(root, work);
+      if (!argsResult.local) await commitOutput(root, work);
     } catch {
       throw new SiteError("E-OUTPUT");
     }
-    console.log("网站生成完成：dist/。尚未发布。");
+    if (!argsResult.local) console.log("网站生成完成：dist/。尚未发布。");
     if (command === "build") return 0;
 
     preview = previewServer(join(work, "dist"));

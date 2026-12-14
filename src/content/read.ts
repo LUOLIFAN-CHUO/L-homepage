@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { isAlias, parseDocument, visit } from "yaml";
 import {
   identity, languages, localized, parseSections, pointRange, publicImagePattern, slugPattern, validPublishedOn,
-  type Credential, type HistoryEntry, type Profile, type PublicImage, type Project, type ProjectIdentity, type ProjectPoint, type SiteContent,
+  type ArchiveCard, type Credential, type HistoryEntry, type Profile, type PublicImage, type Project, type ProjectIdentity, type ProjectPoint, type SiteContent,
 } from "./model.ts";
 
 type Fields = Record<string, unknown>;
@@ -19,6 +19,7 @@ interface ContentProject {
   data: Project;
   image: Buffer;
   mobileImage?: Buffer;
+  galleryImages: Buffer[];
 }
 
 const formatError = "内容格式无法解析。";
@@ -26,6 +27,7 @@ const fileError = "无法读取内容文件。";
 const sourceRoot = "src/content";
 const profileFile = `${sourceRoot}/profile.md`;
 const projectFile = /^src\/content\/projects\/[^/]+\/index\.md$/;
+const archiveFile = /^src\/content\/archives\/([a-z0-9-]+)\/index\.md$/;
 const languageLabels = { ja: "日语", en: "英语", zh: "中文" };
 const imageFormats: Record<string, string | undefined> = {
   ".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".webp": "webp",
@@ -134,12 +136,34 @@ async function readImage(root: string, source: string, input: string) {
   return { image, width: sideways ? meta.height : meta.width, height: sideways ? meta.width : meta.height };
 }
 
+async function readArchive(
+  root: string, file: string, slug: string, raw: Fields, text: string, diagnostics: Diagnostic[],
+): Promise<{ data: ArchiveCard; image: Buffer } | undefined> {
+  const v = validate(file, diagnostics);
+  v.object(raw, "", ["name", "label", "cover", "alt"]);
+  const name = v.string(raw.name, "name", "名称");
+  const label = v.string(raw.label, "label", "类型");
+  const descriptions = v.object(raw.alt, "alt", languages, "插画说明");
+  const alt = localized((lang) => descriptions ? v.string(descriptions[lang], `alt.${lang}`, `${languageLabels[lang]}插画说明`) : "");
+  const sections = parseSections(text);
+  if (!sections) v.issue("$format", formatError);
+  const body = localized((lang) => sections ? v.string(sections[lang], `body.${lang}`, `${languageLabels[lang]}简介`) : "");
+  const src = v.string(raw.cover, "cover", "插画");
+  if (!src) return;
+  try {
+    const { image, width, height } = await readImage(root, file, src);
+    return { data: { slug, name, label, body, cover: { width, height, alt } }, image };
+  } catch {
+    v.issue("cover", `缺少可读取的插画：${src}。`);
+  }
+}
+
 async function readProject(
   root: string, file: string, raw: Fields, text: string, today: string, diagnostics: Diagnostic[],
 ): Promise<ContentProject | undefined> {
   const before = diagnostics.length;
   const v = validate(file, diagnostics);
-  v.object(raw, "", ["schemaVersion", "slug", "kind", "status", "publishedOn", "projectUrl", "liveUrl", "technologies", "screenshot", "locales"]);
+  v.object(raw, "", ["schemaVersion", "slug", "kind", "status", "publishedOn", "unlisted", "cardLabel", "projectUrl", "liveUrl", "technologies", "screenshot", "gallery", "locales"]);
   v.version(raw.schemaVersion);
 
   const slug = v.string(raw.slug, "slug", "标识名");
@@ -155,7 +179,35 @@ async function readProject(
   if (publishedOn && (raw.publishedOn !== publishedOn || !validPublishedOn(publishedOn, today))) {
     v.issue("publishedOn", `公开日期必须是有效的 YYYY-MM-DD，且不得晚于 ${today}。`);
   }
-  const projectUrl = v.url(raw.projectUrl, "projectUrl", "项目链接");
+  if (raw.unlisted !== undefined && typeof raw.unlisted !== "boolean") v.issue("unlisted", "字段类型不正确，应为 boolean。");
+  const unlisted = raw.unlisted === true;
+  const cardLabel = raw.cardLabel === undefined ? undefined : v.string(raw.cardLabel, "cardLabel", "卡片类型");
+  const gallery: NonNullable<Project["gallery"]> = [];
+  const galleryImages: Buffer[] = [];
+  const slides = optionalArray(raw.gallery, "gallery", v);
+  if (raw.gallery !== undefined && !slides.length) v.issue("gallery", "实机图集至少需要一张图片。");
+  for (const [index, slide] of slides.entries()) {
+    const path = `gallery[${index}]`;
+    const item = v.object(slide, path, ["src", "label", "caption"]);
+    if (!item) continue;
+    const translate = (key: "label" | "caption") => {
+      const values = v.object(item[key], `${path}.${key}`, languages);
+      return localized((lang) => values ? v.string(values[lang], `${path}.${key}.${lang}`, languageLabels[lang]) : "");
+    };
+    const label = translate("label");
+    const caption = translate("caption");
+    const src = v.string(item.src, `${path}.src`, "实机截图");
+    if (!src) continue;
+    try {
+      const { image, width, height } = await readImage(root, file, src);
+      gallery.push({ label, caption, width, height });
+      galleryImages.push(image);
+    } catch {
+      v.issue(`${path}.src`, `缺少可读取的实机截图：${src}。`);
+    }
+  }
+  const projectUrl = slides.length && raw.projectUrl === undefined
+    ? undefined : v.url(raw.projectUrl, "projectUrl", "项目链接");
   const liveUrl = raw.liveUrl === undefined ? undefined : v.url(raw.liveUrl, "liveUrl", "网站链接");
   const technologies = v.strings(raw.technologies, "technologies", "使用的技术");
   const rawLocales = v.object(raw.locales, "locales", languages, "语言内容");
@@ -226,11 +278,12 @@ async function readProject(
   if (diagnostics.length !== before || !decoded) return;
   const { image, width, height } = decoded;
   return {
-    data: { ...identity(slug), publishedOn, projectUrl, ...(liveUrl ? { liveUrl } : {}), technologies, locales, body,
+    data: { ...identity(slug), publishedOn, unlisted, cardLabel, projectUrl, ...(gallery.length ? { gallery } : {}), ...(liveUrl ? { liveUrl } : {}), technologies, locales, body,
       screenshot: { alt: descriptions, width, height,
         ...(mobile ? { mobile: { width: mobile.width, height: mobile.height } } : {}) } },
     image,
     mobileImage: mobile?.image,
+    galleryImages,
   };
 }
 
@@ -402,13 +455,15 @@ export async function inspectContent(root: string, today: string, published: Pro
     diagnostics.push({ file: profileFile, field: "$profile", message: "个人介绍必须且只能有一份。" });
   }
   const projects: ContentProject[] = [];
+  const archives: { data: ArchiveCard; image: Buffer }[] = [];
   const slugClaims = new Map<string, string[]>();
   const hash = createHash("sha256");
   const addHash = (name: string, bytes: Buffer) =>
     hash.update(JSON.stringify([name, createHash("sha256").update(bytes).digest("hex")]));
   let profile: Profile | undefined;
   for (const file of files) {
-    if (file !== profileFile && !projectFile.test(file)) {
+    const archive = archiveFile.exec(file);
+    if (file !== profileFile && !projectFile.test(file) && !archive) {
       diagnostics.push({ file, field: "$format", message: formatError });
       continue;
     }
@@ -434,6 +489,14 @@ export async function inspectContent(root: string, today: string, published: Pro
       await readPublicImages(root, credentials, diagnostics, addHash);
       continue;
     }
+    if (archive) {
+      const card = await readArchive(root, file, archive[1], markdown.data, markdown.body, diagnostics);
+      if (card) {
+        addHash(`archive:${card.data.slug}`, card.image);
+        archives.push(card);
+      }
+      continue;
+    }
     const rawSlug = markdown.data.slug;
     if (typeof rawSlug === "string" && slugPattern.test(rawSlug.trim())) {
       const slug = rawSlug.trim();
@@ -445,6 +508,7 @@ export async function inspectContent(root: string, today: string, published: Pro
     if (project) {
       projects.push(project);
       addHash(project.data.slug, project.image);
+      project.galleryImages.forEach((image, index) => addHash(`${project.data.slug}:gallery:${index}`, image));
       if (project.mobileImage) addHash(`${project.data.slug}:mobile`, project.mobileImage);
     }
   }
@@ -459,7 +523,7 @@ export async function inspectContent(root: string, today: string, published: Pro
   diagnostics.push(...missingPublishedProjects(claimedIdentities, published));
   diagnostics.sort((a, b) => a.file.localeCompare(b.file, "en") || a.field.localeCompare(b.field, "en"));
   const content: SiteContent | undefined = !diagnostics.length && profile
-    ? { profile, projects: projects.map(({ data }) => data) }
+    ? { profile, archives: archives.map(({ data }) => data), projects: projects.map(({ data }) => data) }
     : undefined;
-  return { diagnostics, content, projects, digest: hash.digest("hex") };
+  return { diagnostics, content, projects, archives, digest: hash.digest("hex") };
 }

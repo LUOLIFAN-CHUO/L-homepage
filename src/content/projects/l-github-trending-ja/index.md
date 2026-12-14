@@ -8,43 +8,43 @@ projectUrl: https://github.com/LUOLIFAN-CHUO/L-github-trending-ja
 liveUrl: https://github-trending-preview.a72228937.workers.dev/
 technologies: [TypeScript, GitHub Actions, Claude API, Cloudflare Workers]
 screenshot:
-  src: ./screenshot.webp
-  mobileSrc: ./screenshot-mobile.webp
+  src: ./cover.webp
   alt:
-    ja: リポジトリ 1 件の説明と、その日に増えたスター数を 1 枚のカードで見せる画面
-    en: A single card showing one repository's description and the stars it gained that day
-    zh: 用一张卡片显示一个仓库的简介和当天新增星标数的界面
+    ja: 三言語の索引箱から、コードやスターの伸びを描いたカードが飛び出すイラスト
+    en: Cards showing code and rising star counts emerging from a trilingual card catalogue
+    zh: 三语索引盒中翻出的代码卡片，星标旁的朱红色箭头指向上升的柱状图
+gallery:
+  - src: ./screenshot.webp
+    label: { ja: パソコン, en: Desktop, zh: 桌面版 }
+    caption:
+      ja: その日に増えたスター数と README の冒頭を一緒に読み、左右の矢印キーで前後のカードへ移れます。
+      en: Read the opening of the README alongside the day's new stars. Use the arrow keys to flip between repositories.
+      zh: 一张卡片里能看到当天新增的星标数和 README 开头。用左右方向键翻到上一个或下一个仓库。
+  - src: ./screenshot-mobile.webp
+    label: { ja: スマホ, en: Mobile, zh: 手机版 }
+    caption:
+      ja: スマホでは縦長のカードを上下にスワイプして読み進めます。画面上部で言語を切り替えられます。
+      en: Swipe up or down between cards on a phone or change the language at the top of the screen.
+      zh: 在手机上上下滑动浏览仓库，点顶部的语言按钮即可切换译文。
 locales:
   ja:
     name: L-github-trending-ja
-    tagline: 毎日の GitHub Trending を日本語・英語・中国語に訳し、1 件ずつ読めるビューアです。
+    tagline: 今日の GitHub Trending を、一枚ずつ読む。
     points:
-      - label: 更新
-        text: 毎朝、その日のランキングを自動で取得
-      - label: 言語
-        text: 日本語・English・中文。原文にも切り替えられる
-      - label: 操作
-        text: ← → で前後のリポジトリへ
+      - { label: 詳細, text: 気になるリポジトリの説明と README を、原文と訳文で読み比べられます。 }
+      - { label: 表紙, text: 毎朝、注目のリポジトリの説明と README の冒頭を日本語・英語・中国語に訳してカードにまとめます。 }
   en:
     name: L-github-trending-ja
-    tagline: A viewer for each day's GitHub Trending, translated into Japanese, English, and Chinese, one repository at a time.
+    tagline: Today’s GitHub Trending, one card at a time.
     points:
-      - label: Updates
-        text: Fetches the day's ranking automatically every morning
-      - label: Languages
-        text: Japanese, English, and Chinese, with the original one key away
-      - label: Controls
-        text: ← → to move between repositories
+      - { label: Detail, text: Compare a repository’s description and README with the original text. }
+      - { label: Cover, text: "Every morning, browse repository descriptions and README excerpts in Japanese, English or Chinese." }
   zh:
     name: L-github-trending-ja
-    tagline: 每天的 GitHub Trending，翻成中文、日语和英语，一张一张刷着看。
+    tagline: 今天 GitHub 上有什么好项目？
     points:
-      - label: 更新
-        text: 每天早上自动抓取当天的热榜
-      - label: 语言
-        text: 中文、日本語、English，随时可以看原文
-      - label: 操作
-        text: ← → 翻到上一个、下一个仓库
+      - { label: 详情, text: 遇到感兴趣的仓库，随时切换原文，对照着读简介和 README。 }
+      - { label: 封面, text: 每天早上，把热榜仓库的简介和 README 开头译成中、日、英三种语言，一张卡片读一个项目。 }
 ---
 # ja
 
