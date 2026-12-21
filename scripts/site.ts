@@ -37,7 +37,7 @@ class SiteError extends Error {
 const help: Record<Command, string> = {
   check: "内容检查 — 检查全部项目和个人介绍，不修改文件、不发布。\n用法：npm run content:check [-- --help]\n选项：--help  显示帮助并退出。",
   build: "网站生成 — 检查内容和代码，再生成正式页面，不发布。\n用法：npm run build [-- --help]\n选项：--help  显示帮助并退出。",
-  preview: "网站预览 — 检查并生成正式页面，然后仅在本机访问。\n用法：npm run preview [-- --local] [--port <number>]\n      npm run preview -- --help\n选项：--local          以当前 Git 提交为基准，仅生成临时预览，启用本地演示。\n      --port <number>  本机端口，默认 4321，范围 1024–65535。\n      --help           显示帮助并退出。",
+  preview: "网站预览 — 检查并生成正式页面，然后仅在本机访问。\n用法：npm run preview [-- --local] [--port <number>]\n      npm run preview -- --help\n选项：--local          以当前 Git 提交为基准，仅生成临时预览，保留作品的公开链接。\n      --port <number>  本机端口，默认 4321，范围 1024–65535。\n      --help           显示帮助并退出。",
 };
 
 function oneLine(value: string) {
@@ -136,7 +136,8 @@ async function astro(root: string, stage: string, command: "check" | "build", si
 }
 
 // 兄弟プロジェクトの単一 HTML だけを一時プレビューに置く。公開用の dist には入れない。
-export async function stageLocalDemo(root: string, stage: string) {
+export async function stageLocalDemo(root: string, stage: string, liveUrl?: string) {
+  if (liveUrl) return;
   const source = resolve(root, "../L-home/dist/L-home.html");
   const info = await lstat(source).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "ENOENT") throw error;
@@ -281,8 +282,8 @@ export async function runSite(command: Command, args: string[], options: SiteOpt
       work = await mkdtemp(join(root, ".local", "build-"));
       const home = result.content.projects.find((project) => project.slug === "l-home");
       if (argsResult.local && home) {
-        home.localDemoUrl = await stageLocalDemo(root, work);
-        if (!home.localDemoUrl) console.warn("未找到 ../L-home/dist/L-home.html，已隐藏本地演示入口。");
+        home.localDemoUrl = await stageLocalDemo(root, work, home.liveUrl);
+        if (!home.liveUrl && !home.localDemoUrl) console.warn("未找到 ../L-home/dist/L-home.html，已隐藏本地演示入口。");
       }
       await stageSite(root, work, result.content, result);
     } catch {

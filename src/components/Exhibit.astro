@@ -11,6 +11,7 @@ const Heading = heading;
 const text = copy[language];
 const { name, tagline, points } = project.locales[language];
 const illustrated = Boolean(project.gallery);
+const openLabel = illustrated ? text.viewScreens : text.open;
 const shot = project.screenshot;
 const widths = screenshotWidths(shot.width);
 const file = (width: number) => `/media/${project.slug}-${width}.webp`;
@@ -21,6 +22,7 @@ const phone = shot.mobile && {
 ---
 <li>
   <article class:list={["exhibit", { "is-flipped": order % 2 === 0, illustrated }]} data-id={elementId} data-item
+           id={`project-${project.slug}`} tabindex="-1"
            data-suffix={name.startsWith("L-") ? name.slice(2) : undefined}>
     <div class={illustrated ? "illustrated-cover" : "exhibit-stage"}>
       <div class={illustrated ? undefined : "browser-frame"}>
@@ -37,7 +39,7 @@ const phone = shot.mobile && {
       )}
     </div>
     <div class="exhibit-info">
-      <p class="item-no"><span class="item-order">{String(order).padStart(2, "0")}</span><span class="kind-tag">{text.project}</span></p>
+      <p class="item-no"><span class="item-order">{String(order).padStart(2, "0")}</span><span class="kind-tag">{project.cardLabel?.[language] ?? text.project}</span></p>
       <Heading class:list={["item-name exhibit-name", { "long-name": illustrated && name.length > 12 }]}><MarkedName name={name} /></Heading>
       <p class="exhibit-tagline">{tagline}</p>
       {illustrated ? (
@@ -48,11 +50,11 @@ const phone = shot.mobile && {
         </dl>
       )}
       <div class="exhibit-foot">
-        <a class="btn-primary exhibit-open" href={project.urls[language]} data-f="F-03" data-slug={project.slug}>
-          <span>{illustrated ? text.viewScreens : text.open}</span><span class="arrow" aria-hidden="true">→</span>
+        <a class="btn-primary exhibit-open" href={project.urls[language]} data-f="F-03" data-slug={project.slug} aria-label={`${name} · ${openLabel}`}>
+          <span>{openLabel}</span><span class="arrow" aria-hidden="true">→</span>
         </a>
         {project.liveUrl && (
-          <a class="text-link exhibit-live" href={project.liveUrl} data-f="F-03" {...externalTarget(project.liveUrl)}>
+          <a class="text-link exhibit-live" href={project.liveUrl} data-f="F-03" aria-label={`${name} · ${text.live}`} {...externalTarget(project.liveUrl)}>
             {text.live}<span aria-hidden="true">↗</span>
           </a>
         )}

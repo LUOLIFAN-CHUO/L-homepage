@@ -39,11 +39,23 @@ if (!reduced.matches) {
 }
 
 const slot = document.querySelector<HTMLElement>("#slot");
-if (slot) {
+if (slot?.parentElement) {
+  const word = slot.parentElement;
+  // 図面の手前に収まらない作品名だけを縮め、棚や展示の位置を保つ。
+  const fitWord = () => {
+    word.style.removeProperty("--fit");
+    const width = slot.offsetWidth;
+    const available = word.clientWidth;
+    // 縮小後の字幅の丸め誤差に備えて、末尾に 4px 残す。
+    if (available > 4 && width > available) word.style.setProperty("--fit", String((available - 4) / width));
+  };
+  new ResizeObserver(fitWord).observe(word);
+  document.fonts.ready.then(fitWord);
   let animation: Animation | undefined;
   const setSlot = (value: string) => {
     if (slot.textContent === value) return;
     slot.textContent = value;
+    fitWord();
     animation?.cancel();
     if (!reduced.matches) {
       animation = slot.animate([{ opacity: 0, translate: "0 .14em" }, { opacity: 1, translate: "0 0" }],
@@ -75,6 +87,7 @@ if (nav && indicator) {
     observer.observe(nav);
   }
   nav.addEventListener("click", (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
     const link = event.target instanceof Element ? event.target.closest<HTMLElement>(".nav-link") : null;
     if (link) position(link);
   });

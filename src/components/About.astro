@@ -1,10 +1,11 @@
 ---
-import { pagePath, type Language, type Profile } from "../content/model.ts";
+import { pagePath, type Language, type Profile, type Project } from "../content/model.ts";
 import { contactLinks, copy, externalTarget, shownUrl } from "../site/copy.ts";
 
-const { profile, language } = Astro.props as { profile: Profile; language: Language };
+const { profile, projects, language } = Astro.props as { profile: Profile; projects: Project[]; language: Language };
 const text = copy[language];
-const links = [...contactLinks(profile.links, language), ...profile.links.platforms];
+const platforms = profile.links.platforms.map(({ label, url }) => ({ label: label[language], url }));
+const links = [...contactLinks(profile.links, language), ...platforms];
 const resume = profile.links.resume;
 // 表彰状のある 1 件は大きく見せるので、ほかの資格のあとへ回す
 const credentials = [...profile.credentials].sort((a, b) => Number(Boolean(a.certificate)) - Number(Boolean(b.certificate)));
@@ -26,11 +27,17 @@ const ongoing = (period: string) => /[–-]\s*$/.test(period);
           <ol class="timeline" data-id="S-04.E-10">
             {profile.history.map((entry, index) => {
               const local = entry.locales[language];
+              const project = projects.find(({ slug }) => slug === entry.project);
               return (
                 <li class={ongoing(entry.period) ? "timeline-item is-ongoing" : "timeline-item"} data-id={`S-04.E-10.${index + 1}`}>
                   <span class="timeline-period">{entry.period}</span>
                   <h3 class="timeline-title">{local.title}{local.note && <span class="kind-tag timeline-note">{local.note}</span>}</h3>
                   <p class="timeline-text">{local.text}</p>
+                  {project && (
+                    <a class="text-link timeline-project" href={project.urls[language]} data-f="F-03">
+                      {project.locales[language].name}<span aria-hidden="true">→</span>
+                    </a>
+                  )}
                 </li>
               );
             })}
@@ -61,13 +68,13 @@ const ongoing = (period: string) => /[–-]\s*$/.test(period);
               }
               return (
                 <li class={credential.planned ? "credential is-planned" : "credential"} data-id={id}>
-                  {credential.badge
-                    ? <img class="credential-seal is-badge" src={credential.badge.src} alt="" width={credential.badge.width} height={credential.badge.height} loading="lazy" decoding="async" />
-                    : <span class="credential-seal" aria-hidden="true">{credential.mark}</span>}
                   <span class="credential-body">
                     <span class="credential-name">{local.name}</span>
                     <span class="credential-status">{local.status}</span>
                   </span>
+                  {credential.badge
+                    ? <img class="credential-seal is-badge" src={credential.badge.src} alt="" width={credential.badge.width} height={credential.badge.height} loading="lazy" decoding="async" />
+                    : <span class="credential-seal">{credential.mark}</span>}
                 </li>
               );
             })}

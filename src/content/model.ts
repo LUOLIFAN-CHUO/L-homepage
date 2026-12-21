@@ -20,7 +20,7 @@ export interface Project extends ProjectIdentity {
   publishedOn: string;
   /** 詳細の公開 URL を保ち、入口と一覧には載せない */
   unlisted?: boolean;
-  cardLabel?: string;
+  cardLabel?: Localized<string>;
   projectUrl?: string;
   /** 本機プレビューでのみ付ける。コンテンツからパスは受け取らない */
   localDemoUrl?: string;
@@ -50,6 +50,7 @@ export const pointRange = { min: 2, max: 3 } as const;
 /** 履歴の 1 行。期間は表示用の文字列（例: 2026.10 –）。note は「インターン」「受講中」などの短い札 */
 export interface HistoryEntry {
   period: string;
+  project?: string;
   locales: Localized<{ title: string; text: string; note?: string }>;
 }
 
@@ -81,7 +82,7 @@ export interface Profile {
     github: string;
     linkedin?: string;
     email?: string;
-    platforms: { label: string; url: string }[];
+    platforms: { label: Localized<string>; url: string }[];
     resume?: string;
   };
 }

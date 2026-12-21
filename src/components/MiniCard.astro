@@ -8,7 +8,7 @@ const { project, language, order, elementId } = Astro.props as {
 };
 const linked = "urls" in project;
 const Card = linked ? "a" : "article";
-const link = linked ? { href: project.urls[language], "data-f": "F-03", "data-slug": project.slug, "data-item": true } : {};
+const link = linked ? { id: `project-${project.slug}`, href: project.urls[language], "data-f": "F-03", "data-slug": project.slug, "data-item": true } : {};
 const { name, tagline } = linked ? project.locales[language] : { name: project.name, tagline: project.body[language] };
 const shot = linked ? project.screenshot : project.cover;
 const image = linked ? `/media/${project.slug}-${screenshotWidths(shot.width)[0]}.webp` : `/archives/${project.slug}.webp`;
@@ -22,7 +22,7 @@ const image = linked ? `/media/${project.slug}-${screenshotWidths(shot.width)[0]
     </span>
     <span class="item-no">
       <span class="item-order">{String(order).padStart(2, "0")}</span>
-      <span class="kind-tag">{linked ? project.cardLabel ?? copy[language].project : project.label}</span>
+      <span class="kind-tag">{linked ? project.cardLabel?.[language] ?? copy[language].project : project.label}</span>
     </span>
     <span class="item-name mini-name"><MarkedName name={name} />{linked && <span aria-hidden="true"> →</span>}</span>
     <span class="mini-tagline">{tagline}</span>

@@ -86,6 +86,14 @@ function validate(file: string, diagnostics: Diagnostic[]) {
     else return value.trim();
     return "";
   }
+  function translatedLabel(value: unknown, path: string, label: string) {
+    if (!fields(value)) {
+      const shared = string(value, path, label);
+      return localized(() => shared);
+    }
+    object(value, path, languages);
+    return localized((lang) => string(value[lang], `${path}.${lang}`, languageLabels[lang] + label));
+  }
   function array(value: unknown, path: string): unknown[] | undefined {
     if (value === undefined) issue(path, `${path}不能为空。`);
     else if (!Array.isArray(value)) incorrect(path, "array");
@@ -111,7 +119,7 @@ function validate(file: string, diagnostics: Diagnostic[]) {
     if (value === undefined) issue("schemaVersion", "版本号不能为空。");
     else if (value !== 1) incorrect("schemaVersion", "integer 1");
   }
-  return { issue, object, string, array, strings, url, version };
+  return { issue, object, string, translatedLabel, array, strings, url, version };
 }
 
 async function readImage(root: string, source: string, input: string) {
@@ -181,7 +189,7 @@ async function readProject(
   }
   if (raw.unlisted !== undefined && typeof raw.unlisted !== "boolean") v.issue("unlisted", "字段类型不正确，应为 boolean。");
   const unlisted = raw.unlisted === true;
-  const cardLabel = raw.cardLabel === undefined ? undefined : v.string(raw.cardLabel, "cardLabel", "卡片类型");
+  const cardLabel = raw.cardLabel === undefined ? undefined : v.translatedLabel(raw.cardLabel, "cardLabel", "项目标签");
   const gallery: NonNullable<Project["gallery"]> = [];
   const galleryImages: Buffer[] = [];
   const slides = optionalArray(raw.gallery, "gallery", v);
@@ -297,9 +305,10 @@ function optionalArray(value: unknown, path: string, v: Validator): unknown[] {
 function readHistory(value: unknown, v: Validator): HistoryEntry[] {
   return optionalArray(value, "history", v).flatMap((item, index) => {
     const path = `history[${index}]`;
-    const entry = v.object(item, path, ["period", "locales"]);
+    const entry = v.object(item, path, ["period", "project", "locales"]);
     if (!entry) return [];
     const period = v.string(entry.period, `${path}.period`, "期间");
+    const project = entry.project === undefined ? undefined : v.string(entry.project, `${path}.project`, "作品标识名");
     const rawLocales = v.object(entry.locales, `${path}.locales`, languages, "语言内容");
     const locales = localized((language) => {
       const at = `${path}.locales.${language}`;
@@ -312,7 +321,7 @@ function readHistory(value: unknown, v: Validator): HistoryEntry[] {
         ...(note ? { note } : {}),
       };
     });
-    return [{ period, locales }];
+    return [{ period, project, locales }];
   });
 }
 
@@ -409,7 +418,7 @@ function readProfile(raw: Fields, body: string, diagnostics: Diagnostic[], found
     const path = `links.platforms[${index}]`;
     const entry = v.object(value, path, ["label", "url"]);
     return entry ? [{
-      label: v.string(entry.label, `${path}.label`, "技术平台名称"),
+      label: v.translatedLabel(entry.label, `${path}.label`, "技术平台名称"),
       url: v.url(entry.url, `${path}.url`, "技术平台链接"),
     }] : [];
   }) ?? [];
@@ -521,6 +530,12 @@ export async function inspectContent(root: string, today: string, published: Pro
     return claims.includes(entry.sourcePath) ? [entry] : [];
   });
   diagnostics.push(...missingPublishedProjects(claimedIdentities, published));
+  profile?.history.forEach(({ project }, index) => {
+    if (project && (!claimedIdentities.some(({ slug }) => slug === project) ||
+      projects.some(({ data }) => data.slug === project && data.unlisted))) {
+      diagnostics.push({ file: profileFile, field: `history[${index}].project`, message: `履历需要引用作品列表中的项目：${project}。` });
+    }
+  });
   diagnostics.sort((a, b) => a.file.localeCompare(b.file, "en") || a.field.localeCompare(b.field, "en"));
   const content: SiteContent | undefined = !diagnostics.length && profile
     ? { profile, archives: archives.map(({ data }) => data), projects: projects.map(({ data }) => data) }

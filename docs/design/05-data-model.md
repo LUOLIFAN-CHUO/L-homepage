@@ -65,7 +65,7 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 | status | enum | 必須・不可 | `published` のみ。「公開手続きの対象」の意味で、実際に公開済みかどうかは T-03 で判定する | R-10-13 |
 | publishedOn | string | 必須・不可 | 実在する `YYYY-MM-DD`、実行開始の JST 日付以下。YAML の日付型への暗黙変換をせず文字列で読む。表示せず並び順に使う | R-10-2 / R-10-4、R-01-3 |
 | unlisted | boolean | 任意・不可 | true の場合も詳細 URL と公開済みの照合を保ち、入口と一覧の表示・件数・採番から外す。省略時は false | R-01-5 / R-02-7 |
-| cardLabel | string | 任意・不可 | 小さなカード用の三語共通の種類名。省略時は各言語のプロジェクト表記を使う | R-02-7 |
+| cardLabel | string または object<ja,en,zh:string> | 任意・不可 | 展示、カード、挿絵つき作品の署名に表示する担当範囲。共通の文字列か三語すべての非空文字列。省略時は一覧で各言語のプロジェクト表記を使い、署名は氏名のみ | R-02-7 |
 | projectUrl | string | gallery があるときだけ省略可・不可 | §2 の URL 共通規則。原型の「ソースを見る」に対応するプロジェクトのソース URL | R-03-5 / R-10-9 |
 | liveUrl | string | 省略可・不可 | 登録したときだけ URL 共通規則。動いている実物の URL。展示と S-03 の「サイトを開く」に使う。到達できるかは検査しない | ADR-018 |
 | technologies | array<string> | 必須・不可 | 1 要素以上、各要素は空でない。登録順で表示。言語により複製しない | R-10-9 |
@@ -101,8 +101,9 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 | locales | object<ja,en,zh:object> | 全キー必須・不可 | 各値は role だけを持つ | R-05-3 / R-10-10 |
 | locales.{lang}.role | string | 各言語必須・不可 | 開発者としての位置づけの一文 | R-06-1 / R-10-10 |
 | skills | array<string> | 必須・不可 | 1 要素以上。各要素は非空、登録順、三語共通の技術名。2026-12-12 から画面には出さない（ADR-017） | R-10-10 |
-| history | array<object> | 省略可・不可 | 省略は空と同じ。登録順に S-04 の年表へ出す。各要素は period / locales だけ | ADR-017 |
+| history | array<object> | 省略可・不可 | 省略は空と同じ。登録順に S-04 の年表へ出す。各要素は period / locales と任意の project | ADR-017 |
 | history[].period | string | 各要素必須・不可 | 表示用の期間（例 `2026.10 –`）。「–」か「-」で終わると今も続く行として扱う | ADR-017 |
+| history[].project | string | 省略可・不可 | 関連する作品の slug。一覧に載る作品を指定し、年表から同じ言語の詳細に直接リンクする | F-06 |
 | history[].locales.{lang} | object | 全言語必須・不可 | title（所属・名前）、text（一言）は必須で非空。note（短い札）は省略可、書くなら非空 | ADR-017 |
 | credentials | array<object> | 省略可・不可 | 省略は空と同じ。登録順、表彰状のある件は最後に出す。各要素は mark / badge / certificate / planned / locales だけ | ADR-017 |
 | credentials[].mark / badge / certificate | string | どれか 1 つだけ必須 | mark は 4 文字以内の印の文字。badge（公式の画像）と certificate（表彰状の画像）は `/credentials/` の下の PNG / JPEG / WebP で、`public/` に実在し、拡張子と中身の形式が一致すること。symlink 不可。幅と高さを検査で読む | ADR-017 |
@@ -113,7 +114,7 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 | links.linkedin | string | 省略可・不可 | 登録したときだけ URL 共通規則。最大 1 件 | R-06-3 |
 | links.email | string | 省略可・不可 | `mailto:` の後に 1 宛先。空でない local-part と domain、改行・複数宛先・query は不可 | R-06-3 |
 | links.platforms | array<object> | 必須・不可 | 0 件可。複数の技術プラットフォーム、登録順。各要素は label / url だけ | R-06-3 / AC-06-3 |
-| links.platforms[].label | string | 各要素必須・不可 | 共有のサービス名。原型の Zenn / Qiita のようなラベル | F-06 |
+| links.platforms[].label | string または object<ja,en,zh:string> | 各要素必須・不可 | 外部サイト名。共通の文字列か三語すべての非空文字列 | F-06 |
 | links.platforms[].url | string | 各要素必須・不可 | URL 共通規則 | R-06-3 |
 | links.resume | string | 省略可・不可 | 登録したときだけ URL 共通規則。最大 1 件 | R-06-3 |
 

@@ -137,6 +137,7 @@ test("reads history and credentials from the profile and checks their images", a
   const inspect = () => inspectContent(root, "2026-12-07", [identity("fixture")]);
   const career = `history:
   - period: 2026.04 –
+    project: fixture
     locales:
       ja: { title: 大学, note: 在学中, text: 学科。 }
       en: { title: University, text: Department. }
@@ -158,8 +159,11 @@ credentials:
   const valid = await inspect();
   assert.deepEqual(valid.diagnostics, []);
   assert.equal(valid.content?.profile.history[0].locales.ja.note, "在学中");
+  assert.equal(valid.content?.profile.history[0].project, "fixture");
   assert.deepEqual(valid.content?.profile.credentials[0].badge, { src: "/credentials/aws-certified-cloud-practitioner.png", width: 600, height: 600 });
   assert.equal(valid.content?.profile.credentials[1].planned, true);
+  await writeFile(profile, base.replace("links:\n", `${career.replace("project: fixture", "project: missing")}links:\n`));
+  assert.deepEqual((await inspect()).diagnostics.map(({ field }) => field), ["history[0].project"]);
 
   await writeFile(profile, base.replace("links:\n", `${career
     .replace("/credentials/aws-certified-cloud-practitioner.png", "/credentials/missing.png")
@@ -192,6 +196,23 @@ test("shows the career page, the entry shelf and an optional live site link", as
   assert.doesNotMatch(about, /data-id="S-04\.E-0[34]"|data-id="S-04\.E-1[02]"/);
 });
 
+test("project and platform labels accept shared names or complete translations", async (t) => {
+  const { root, file, markdown } = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const profile = join(root, "src/content/profile.md");
+  const base = await readFile(profile, "utf8");
+  const inspect = () => inspectContent(root, "2026-12-14");
+  await writeFile(file, markdown.replace("kind: project", "kind: project\ncardLabel: Demo"));
+  await writeFile(profile, base.replace("platforms: []", `platforms:
+    - { label: Qiita, url: https://example.org/articles }
+    - { label: { ja: 作品, en: Work, zh: 作品 }, url: https://example.org/work }`));
+  const { content } = await inspect();
+  assert.deepEqual(content?.projects[0].cardLabel, { ja: "Demo", en: "Demo", zh: "Demo" });
+  assert.deepEqual(content?.profile.links.platforms.map(({ label }) => label.en), ["Qiita", "Work"]);
+  await writeFile(file, markdown.replace("kind: project", "kind: project\ncardLabel: { ja: 個人開発, zh: 个人开发 }"));
+  assert.deepEqual((await inspect()).diagnostics.map(({ field }) => field), ["cardLabel.en"]);
+});
+
 test("L-home uses an illustrated cover and four localized views without shipping the local demo", async (t) => {
   const { root } = await fixture();
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -206,18 +227,25 @@ test("L-home uses an illustrated cover and four localized views without shipping
     const library = await readFile(join(root, "dist", prefix, "library/index.html"), "utf8");
     assert.match(library, /illustrated-cover/);
     assert.match(library, /href="[^"]*\/library\/l-home\/"/);
+    for (const link of ["exhibit-open", "exhibit-live"]) {
+      const action = library.match(new RegExp(`<a class="[^"]* ${link}"[^>]*aria-label="L-home · ([^"]+)"[^>]*>(.*?)</a>`, "s"));
+      assert.ok(action && action[2].includes(action[1]), `${prefix}L-home: ${link} names the project and visible action`);
+    }
     const detail = await readFile(join(root, "dist", prefix, "library/l-home/index.html"), "utf8");
     for (const page of [library, detail]) {
       assert.ok(page.includes('href="https://luolifan-chuo.github.io/L-home/"'));
     }
     assert.equal(detail.match(/<figure\b/g)?.length, 4);
+    assert.match(detail, /href="https:\/\/github.com\/LUOLIFAN-CHUO\/L-home"/);
+    assert.match(detail.split("</figure>")[0], /<figcaption[^>]*>[^<]*70 cm/);
+    assert.match(detail, /class="detail-credit"[^>]*>Fixture Person/);
     assert.ok(detail.includes(label));
     assert.doesNotMatch(detail, /\/demo\/|file:\/\/|href="undefined"|\/media\/l-home-640.webp/);
     assert.match(detail, /\/media\/l-home\/1-1280.webp/);
   }
   assert.ok(!(await readdir(join(root, "dist"))).includes("demo"));
   const file = join(root, path, "index.md");
-  await writeFile(file, (await readFile(file, "utf8")).replace("./editor.webp", "../absent.webp"));
+  await writeFile(file, (await readFile(file, "utf8")).replace("./plan.webp", "../absent.webp"));
   const invalid = await inspectContent(root, "2026-12-14");
   assert.deepEqual(invalid.diagnostics.map(({ field }) => field), ["gallery[0].src"]);
 });
@@ -233,6 +261,9 @@ test("local mode is preview-only and only stages the standalone L-home file when
   await mkdir(app, { recursive: true });
   await writeFile(join(app, "L-home.html"), "<title>Demo</title>");
   await writeFile(join(app, "private.txt"), "private");
+  await mkdir(stage, { recursive: true });
+  assert.equal(await stageLocalDemo(root, stage, "https://luolifan-chuo.github.io/L-home/"), undefined);
+  assert.deepEqual(await readdir(stage), []);
   assert.equal(await stageLocalDemo(root, stage), "/demo/l-home.html");
   assert.deepEqual(await readdir(join(stage, "public/demo")), ["l-home.html"]);
   assert.equal(await readFile(join(stage, "public/demo/l-home.html"), "utf8"), "<title>Demo</title>");
@@ -245,6 +276,7 @@ test("Trending keeps both links and private case studies open from small cards i
     const path = "src/content/" + dir;
     await cp(new URL("../../" + path, import.meta.url), join(root, path), { recursive: true });
   }
+  await cp(new URL("../../src/content/profile.md", import.meta.url), join(root, "src/content/profile.md"));
   const options = {
     root, now: new Date("2026-12-14T03:00:00Z"),
     loadBaseline: async () => ({ entries: [identity("l-github-trending-ja"), identity("l-homepage")] }),
@@ -253,15 +285,26 @@ test("Trending keeps both links and private case studies open from small cards i
   for (const prefix of ["", "en/", "zh/"]) {
     const dir = join(root, "dist", prefix);
     const library = await readFile(join(dir, "library/index.html"), "utf8");
+    const about = await readFile(join(dir, "about/index.html"), "utf8");
+    assert.match(about, /<span class="credential-seal">101<\/span>/);
     assert.equal(library.match(/<article class="exhibit /g)?.length, 2);
     assert.equal(library.match(/class="mini-card/g)?.length, 3);
     assert.ok(library.indexOf("fixture-320.webp") < library.indexOf("AI News Bot"));
     assert.ok(library.indexOf("AI News Bot") < library.indexOf("Resident Portal"));
-    for (const [slug, label, count] of [["ai-news-bot", "Slack Bot", 2], ["resident-portal", "Web App", 3]] as const) {
+    const [bot, portal, status] = {
+      "": ["社内 Bot の Web 版開発", "個人開発", "アプリとソースコードは非公開"],
+      "en/": ["Internal bot web edition", "Solo project", "The app and source code are private"],
+      "zh/": ["内部机器人网页版开发", "个人开发", "应用和源码不公开"],
+    }[prefix]!;
+    for (const [slug, label, count] of [["ai-news-bot", bot, 2], ["resident-portal", portal, 3]] as const) {
       assert.ok(library.includes(`href="/${prefix}library/${slug}/"`));
-      assert.ok(library.includes(label));
+      assert.ok(about.includes(`href="/${prefix}library/${slug}/"`));
+      assert.ok(library.includes(`id="project-${slug}"`));
+      assert.ok(library.split(`data-slug="${slug}"`)[1].split("</a>")[0].includes(label));
       const page = await readFile(join(dir, "library", slug, "index.html"), "utf8");
+      assert.ok(page.includes(`href="/${prefix}library/#project-${slug}"`));
       assert.equal(page.match(/<figure\b/g)?.length, count);
+      assert.ok(page.split("<figure")[0].includes(status));
       assert.ok(page.includes(`href="/media/${slug}/1-`));
       assert.doesNotMatch(page, /data-id="S-03\.E-(09|12|13)"|\/demo\/|file:\/\//);
     }

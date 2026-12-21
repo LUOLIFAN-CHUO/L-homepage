@@ -30,7 +30,7 @@ Astro の静的出力、TypeScript、操作のある部品に React、Tailwind C
 | `npm run content:check` | 内容検査を実装し、公開基準の設定後 | 公開内容だけを検査 |
 | `npm run build` | 静的生成を実装し、公開基準の設定後 | 内容と型の検査、本番成果物の生成 |
 | `npm run preview` | 本機プレビューを実装後 | 同じ検査と生成を通した loopback 配信 |
-| `npm run preview -- --local` | 本機デモ | HEAD に対する検査と一時生成。デモは loopback のみ（ADR-019） |
+| `npm run preview -- --local` | 一時プレビュー | HEAD に対する検査と一時生成。L-home は公開版を優先（ADR-019） |
 | `git push origin main` | 実行環境を設定し、運営者が公開を確認後 | CMD-04 の自動公開 |
 
 ブラウザ試験、Lighthouse、本番の疎通確認は検証設計書の手順で実行する。土台ができるまでは文書の整合確認と `git diff --check` を使う。

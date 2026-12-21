@@ -3,6 +3,7 @@ schemaVersion: 1
 slug: l-github-trending-ja
 kind: project
 status: published
+cardLabel: { ja: 個人開発, en: Solo project, zh: 个人开发 }
 publishedOn: "2026-12-11"
 projectUrl: https://github.com/LUOLIFAN-CHUO/L-github-trending-ja
 liveUrl: https://github-trending-preview.a72228937.workers.dev/
@@ -10,14 +11,14 @@ technologies: [TypeScript, GitHub Actions, Claude API, Cloudflare Workers]
 screenshot:
   src: ./cover.webp
   alt:
-    ja: 三言語の索引箱から、コードやスターの伸びを描いたカードが飛び出すイラスト
+    ja: 3 言語の索引箱から、コードやスター数の推移を描いたカードが飛び出すイラスト
     en: Cards showing code and rising star counts emerging from a trilingual card catalogue
     zh: 三语索引盒中翻出的代码卡片，星标旁的朱红色箭头指向上升的柱状图
 gallery:
   - src: ./screenshot.webp
     label: { ja: パソコン, en: Desktop, zh: 桌面版 }
     caption:
-      ja: その日に増えたスター数と README の冒頭を一緒に読み、左右の矢印キーで前後のカードへ移れます。
+      ja: 1 枚のカードに、その日に増えたスターの数と README の冒頭を表示します。左右の矢印キーでカードをめくれます。
       en: Read the opening of the README alongside the day's new stars. Use the arrow keys to flip between repositories.
       zh: 一张卡片里能看到当天新增的星标数和 README 开头。用左右方向键翻到上一个或下一个仓库。
   - src: ./screenshot-mobile.webp
@@ -31,35 +32,32 @@ locales:
     name: L-github-trending-ja
     tagline: 今日の GitHub Trending を、一枚ずつ読む。
     points:
-      - { label: 詳細, text: 気になるリポジトリの説明と README を、原文と訳文で読み比べられます。 }
-      - { label: 表紙, text: 毎朝、注目のリポジトリの説明と README の冒頭を日本語・英語・中国語に訳してカードにまとめます。 }
+      - { label: 詳細, text: "GitHub Trending をカード形式で読める画面を設計・実装し、毎朝のデータ取得から翻訳、公開までを自動化しました。" }
+      - { label: 表紙, text: リポジトリの概要と README の冒頭を、日本語・英語・中国語で読めます。 }
   en:
     name: L-github-trending-ja
     tagline: Today’s GitHub Trending, one card at a time.
     points:
-      - { label: Detail, text: Compare a repository’s description and README with the original text. }
+      - { label: Detail, text: "I designed and built the card viewer and automated the daily translation and publication of GitHub Trending in three languages." }
       - { label: Cover, text: "Every morning, browse repository descriptions and README excerpts in Japanese, English or Chinese." }
   zh:
     name: L-github-trending-ja
     tagline: 今天 GitHub 上有什么好项目？
     points:
-      - { label: 详情, text: 遇到感兴趣的仓库，随时切换原文，对照着读简介和 README。 }
+      - { label: 详情, text: "我设计并开发了三语卡片阅读器，也实现了每天自动获取、翻译和发布 GitHub 热榜的流程。" }
       - { label: 封面, text: 每天早上，把热榜仓库的简介和 README 开头译成中、日、英三种语言，一张卡片读一个项目。 }
 ---
 # ja
+ログインせずに、リポジトリの概要と README の冒頭を原文と訳文で読み比べられます。GitHub Actions で毎朝上位 30 件を取得し、Claude API で日本語・英語・中国語に翻訳します。翻訳結果は静的サイトとして Cloudflare Workers で配信しています。
 
-GitHub Trending を 1 件ずつカードで読むサイトです。ふだん GitHub をあまり見ない人でも、説明と README の冒頭を自分の言語で読んで、試したいツールを見つけられます。ログインは要りません。
-
-GitHub Actions が毎日ランキングと README を取得し、Claude API で日本語・英語・中国語に訳します。できあがったデータは静的なサイトとして Cloudflare Workers から配信しています。
+一部の README を取得できなかった場合は、公開後でも失敗した分だけ再取得できるようにしました。その日の順位や取得済みのデータは変わりません。
 
 # en
+Readers can compare each description and README excerpt with the original without signing in. Every day, GitHub Actions fetches the top 30 repositories. The Claude API translates the text into Japanese, English and Chinese. Cloudflare Workers serves the resulting static site.
 
-This site lets you read GitHub Trending one repository at a time. Even if you rarely browse GitHub, you can read each description and the opening of its README in your own language and find tools worth trying. No sign-in is needed.
-
-Every day, GitHub Actions fetches the ranking and the READMEs, and the Claude API translates them into Japanese, English, and Chinese. The result is served as a static site from Cloudflare Workers.
+If some READMEs are missing after publication, I can retry just those downloads without changing the day’s ranking or losing the entries already fetched.
 
 # zh
+访客无需登录，就能对照原文阅读仓库简介和 README 开头。GitHub Actions 每天获取排名前 30 的仓库，通过 Claude API 生成中、日、英三语译文，再由 Cloudflare Workers 发布静态站点。
 
-这是一个把 GitHub Trending 做成卡片、一张一张读的网站。平时不怎么逛 GitHub 的人，也能用自己的语言读到每个仓库的简介和 README 开头，找到想试的工具。不需要登录。
-
-GitHub Actions 每天抓取榜单和 README，再用 Claude API 翻成中文、日语和英语。生成的数据作为静态网站，由 Cloudflare Workers 提供访问。
+如果发布后发现部分 README 没有取到，我可以只重试失败的部分，保留当天的排名和已获取的内容。

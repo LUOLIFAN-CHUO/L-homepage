@@ -15,7 +15,7 @@ npm run test:unit
 npm run test:integration
 ```
 
-面接用のローカルデモは `npm run preview -- --local` で起動します。隣の `../L-home/dist/L-home.html` があれば、[L-home の詳細](http://127.0.0.1:4321/library/l-home/) から新しいタブで開けます。公開先の設定は不要です。HEAD を基準に検査し、一時ファイルだけを配信します。公開用の `dist/` は更新しません。
+`npm run preview -- --local` で本機だけの一時プレビューを起動できます。[L-home の詳細](http://127.0.0.1:4321/library/l-home/) からは本機でも [GitHub Pages の公開版](https://luolifan-chuo.github.io/L-home/) が開きます。公開先の設定は不要です。HEAD を基準に検査し、一時ファイルだけを配信します。公開用の `dist/` は更新しません。
 
 公開用の内容を変更したときは、下記の公開先設定を用意してから確認します。
 
@@ -31,7 +31,8 @@ npm run preview
 - プロジェクトは [テンプレート](templates/project.md) から `src/content/projects/<slug>/index.md` を作り、同じフォルダにスクリーンショットを置きます。
 - 各言語に要点（見出しと 1 文）を 2〜3 個書きます。個数は三語でそろえます。ポートフォリオでは新しい 2 件が大きな展示になり、3 件目からは小さなカードで並びます。スマホ画面の画像（`screenshot.mobileSrc`）と、動いている実物の URL（`liveUrl`）は任意です。
 - 挿絵を表紙にする作品は [L-home](src/content/projects/l-home/index.md) を参照してください。`gallery` に実画面の画像と三語のラベル・説明を並べ、`screenshot` に表紙を置きます。
-- [AI News Bot](src/content/projects/ai-news-bot/index.md) や [Resident Portal](src/content/projects/resident-portal/index.md) のように、アプリやソースを公開せずに実画面を紹介する作品も `projects` に置きます。小さなカードの種類は `cardLabel` で指定できます。
+- [AI News Bot](src/content/projects/ai-news-bot/index.md) や [Resident Portal](src/content/projects/resident-portal/index.md) のように、アプリやソースを公開せずに実画面を紹介する作品も `projects` に置きます。公開範囲は詳細の導入で伝えます。
+- 展示・カード・挿絵つき作品の署名に出す担当範囲は `cardLabel` で指定します。履歴ページの外部リンク名（`links.platforms[].label`）と同じく、共通の文字列か、`{ ja: 個人開発, en: Solo project, zh: 个人开发 }` のように三語で書けます。
 - 過去の詳細 URL を保ったまま入口と一覧から外すときは、[L-homepage](src/content/projects/l-homepage/index.md) のように `unlisted: true` を指定します。URL を知っていれば引き続き閲覧できます。
 - 一覧での紹介だけの作品は `src/content/archives/<slug>/` に置きます。小さなカードの末尾に並び、詳細ページとリンクは作りません。
 - 履歴と資格は [profile.md](src/content/profile.md) の `history` と `credentials` を編集します。三語の内容をそろえ、外部リンクと画像を確認します。資格の画像は `public/credentials/` に置きます。
