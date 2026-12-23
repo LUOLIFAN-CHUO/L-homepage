@@ -4,7 +4,7 @@ slug: l-github-trending-ja
 kind: project
 status: published
 cardLabel: { ja: 個人開発, en: Solo project, zh: 个人开发 }
-publishedOn: "2026-12-11"
+publishedOn: "2026-12-14"
 projectUrl: https://github.com/LUOLIFAN-CHUO/L-github-trending-ja
 liveUrl: https://github-trending-preview.a72228937.workers.dev/
 technologies: [TypeScript, GitHub Actions, Claude API, Cloudflare Workers]
