@@ -1,15 +1,16 @@
 ---
 import ProjectGallery from "./ProjectGallery.astro";
 import MarkedName from "./MarkedName.astro";
-import { pagePath, screenshotWidths, type Language, type Project } from "../content/model.ts";
+import { bodySections, pagePath, screenshotWidths, type Language, type Project } from "../content/model.ts";
 import { copy, externalTarget } from "../site/copy.ts";
 
-const { project, language, author } = Astro.props as { project: Project; language: Language; author: string };
+const { project, language } = Astro.props as { project: Project; language: Language };
 const text = copy[language];
 const { name, tagline, points } = project.locales[language];
-const demo = project.localDemoUrl ?? (project.gallery ? project.liveUrl : undefined);
-const liveBelow = !demo && project.liveUrl;
+const demo = project.localDemoUrl ?? project.liveUrl;
 const back = pagePath(language, "/library/") + (project.unlisted ? "" : `#project-${project.slug}`);
+const meta = [project.cardLabel?.[language] ?? text.project];
+if (!demo && !project.projectUrl) meta.push(text.closed);
 const shot = project.screenshot;
 const widths = screenshotWidths(shot.width);
 const file = (width: number) => `/media/${project.slug}-${width}.webp`;
@@ -21,48 +22,45 @@ const file = (width: number) => `/media/${project.slug}-${width}.webp`;
         <span aria-hidden="true">←</span><span>{text.back}</span>
       </a>
     </div>
-    <div class:list={["detail-head rise", { "has-gallery": project.gallery }]}>
-      {!project.gallery && <span class="kind-tag" data-id="S-03.E-02">{text.project}</span>}
+    <div class="detail-head rise">
       <h1 class="detail-title" data-id="S-03.E-03"><MarkedName name={name} /></h1>
-      <div>
-        {project.gallery && <p class="detail-credit">{author}{project.cardLabel && <> · {project.cardLabel[language]}</>}</p>}
-        <p class="detail-tagline" data-id="S-03.E-04">{project.gallery ? points[0].text : tagline}</p>
-      </div>
-      {demo && (
-        <a class="btn-primary demo-link" data-id={project.localDemoUrl ? "S-03.E-13" : "S-03.E-12"} data-f="F-03" href={demo} {...externalTarget(demo)}>
-          {project.localDemoUrl ? text.demo : text.live}<span class="arrow" aria-hidden="true">↗</span>
-        </a>
-      )}
+      <p class="detail-tagline" data-id="S-03.E-04">{project.gallery ? points[0].text : tagline}</p>
+      <p class="detail-meta" data-id="S-03.E-02">{meta.join(" · ")}</p>
+      {(demo || project.projectUrl) && <div class="detail-actions">
+        {demo && (
+          <a class="btn-outline" data-id={project.localDemoUrl ? "S-03.E-13" : "S-03.E-12"} data-f="F-03" href={demo} {...externalTarget(demo)}>
+            <span>{project.localDemoUrl ? text.demo : text.live}</span><span aria-hidden="true">↗</span>
+          </a>
+        )}
+        {project.projectUrl && (
+          <a class={demo ? "text-link" : "btn-outline"} data-id="S-03.E-09" data-f="F-03" href={project.projectUrl} {...externalTarget(project.projectUrl)}>
+            <span>{text.source}</span><span aria-hidden="true">↗</span>
+          </a>
+        )}
+      </div>}
     </div>
-    {project.gallery ? (
-      <ProjectGallery slides={project.gallery} slug={project.slug} language={language} />
-    ) : (
-      <figure class="shot-frame" data-id="S-03.E-05">
-        <img src={file(widths[0])} srcset={widths.map((width) => `${file(width)} ${width}w`).join(", ")}
-             sizes="(max-width: 767px) calc(100vw - 40px), min(calc(100vw - 128px), 1152px)"
-             width={shot.width} height={shot.height} alt={shot.alt[language]} decoding="async" fetchpriority="high" />
-      </figure>
-    )}
-    <div class="detail-main rise">
-      <div class="prose" data-id="S-03.E-06">
-        {project.body[language].split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
+    <div class="detail-stage">
+      {project.gallery ? (
+        <ProjectGallery slides={project.gallery} slug={project.slug} language={language} />
+      ) : (
+        <figure class="shot-frame" data-id="S-03.E-05">
+          <img src={file(widths[0])} srcset={widths.map((width) => `${file(width)} ${width}w`).join(", ")}
+               sizes="(max-width: 767px) calc(100vw - 40px), (max-width: 1023px) calc(100vw - 96px), min(calc(100vw - 480px), 704px)"
+               width={shot.width} height={shot.height} alt={shot.alt[language]} decoding="async" fetchpriority="high" />
+        </figure>
+      )}
+      <div class="detail-notes rise" data-id="S-03.E-06">
+        {bodySections(project.body[language]).map(({ heading, paragraphs }) => (
+          <section class="note">
+            {heading && <h2 class="note-title">{heading}</h2>}
+            {paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+          </section>
+        ))}
       </div>
-      <aside class="detail-side">
-        <div class="side-block">
-          <h2 class="section-label" data-id="S-03.E-07">{text.tech}</h2>
-          <ul class="chip-list" data-id="S-03.E-08">{project.technologies.map((tech) => <li class="tech-chip">{tech}</li>)}</ul>
-        </div>
-        {(liveBelow || project.projectUrl) && <div class="side-block">
-          {liveBelow && (
-            <a class="btn-primary" data-id="S-03.E-12" data-f="F-03" href={liveBelow} {...externalTarget(liveBelow)}>
-              <span>{text.live}</span><span class="arrow" aria-hidden="true">↗</span>
-            </a>
-          )}
-          {project.projectUrl && <a class={project.liveUrl ? "text-link" : "btn-primary"} data-id="S-03.E-09" data-f="F-03" href={project.projectUrl} {...externalTarget(project.projectUrl)}>
-            <span>{text.source}</span><span class="arrow" aria-hidden="true">↗</span>
-          </a>}
-        </div>}
-      </aside>
+    </div>
+    <div class="detail-tech rise">
+      <h2 class="note-title" data-id="S-03.E-07">{text.tech}</h2>
+      <ul class="tech-list" data-id="S-03.E-08">{project.technologies.map((tech) => <li>{tech}</li>)}</ul>
     </div>
     <div class="detail-foot rise">
       <a class="text-link" data-id="S-03.E-10" data-f="F-02" href={pagePath(language, "/library/")}>{text.browse}</a>

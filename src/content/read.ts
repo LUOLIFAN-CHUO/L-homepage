@@ -4,7 +4,7 @@ import { dirname, extname, join, posix } from "node:path";
 import sharp from "sharp";
 import { isAlias, parseDocument, visit } from "yaml";
 import {
-  identity, languages, localized, parseSections, pointRange, publicImagePattern, slugPattern, validPublishedOn,
+  bodySections, identity, languages, localized, parseSections, pointRange, publicImagePattern, slugPattern, validPublishedOn,
   type ArchiveCard, type Credential, type HistoryEntry, type Profile, type PublicImage, type Project, type ProjectIdentity, type ProjectPoint, type SiteContent,
 } from "./model.ts";
 
@@ -251,8 +251,12 @@ async function readProject(
 
   const sections = parseSections(text);
   if (!sections) v.issue("$format", formatError);
-  const body = localized((language) =>
-    sections ? v.string(sections[language], `body.${language}`, `${languageLabels[language]}正文`) : "");
+  const body = localized((language) => {
+    const text = sections?.[language];
+    // 見出しだけで中身の無い節があれば、本文の不足として扱う
+    const filled = text === undefined || bodySections(text).every(({ paragraphs }) => paragraphs.length);
+    return sections ? v.string(filled ? text : "", `body.${language}`, `${languageLabels[language]}正文`) : "";
+  });
 
   if (raw.screenshot === undefined) v.issue("screenshot.src", "缺少可读取的项目截图：未指定。");
   const screenshot = raw.screenshot === undefined ? undefined : v.object(raw.screenshot, "screenshot", ["src", "mobileSrc", "alt"]);

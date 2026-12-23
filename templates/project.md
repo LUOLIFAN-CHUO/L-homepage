@@ -34,7 +34,22 @@ locales:
       - { label: "", text: "" }
 ---
 # ja
+## 課題
+
+## 担当したこと
+
+## できること
 
 # en
+## The problem
+
+## What I did
+
+## What it does
 
 # zh
+## 要解决的问题
+
+## 我负责的部分
+
+## 能做什么

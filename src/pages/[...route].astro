@@ -52,6 +52,6 @@ if (project) {
 <SiteLayout {language} {screen} {path} {title} {description} profile={content.profile}>
   {screen === "S-01" && <Entry {content} {language} />}
   {screen === "S-02" && <Library {content} {language} />}
-  {screen === "S-03" && project && <ProjectDetail {project} {language} author={content.profile.displayName} />}
+  {screen === "S-03" && project && <ProjectDetail {project} {language} />}
   {screen === "S-04" && <About profile={content.profile} projects={content.projects} {language} />}
 </SiteLayout>

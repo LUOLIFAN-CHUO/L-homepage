@@ -9,7 +9,6 @@ const label = copy[language].screens;
 ---
 <section class="gallery" data-id="S-03.E-05" aria-label={label}>
   <div class="gallery-toolbar" hidden>
-    <span class="gallery-label">{label}</span>
     <div class="gallery-options" role="group" aria-label={label}>
       {slides.map((slide, index) => (
         <button type="button" aria-controls={`slide-${index}`} aria-pressed={index === 0}>{slide.label[language]}</button>
@@ -24,7 +23,7 @@ const label = copy[language].screens;
         <figure id={`slide-${index}`} class:list={{ portrait: slide.height > slide.width }}>
           <a href={file(widths[widths.length - 1])} target="_blank" rel="noopener noreferrer">
             <img src={file(widths[0])} srcset={widths.map((width) => `${file(width)} ${width}w`).join(", ")}
-                 sizes={slide.height > slide.width ? "440px" : "(max-width: 767px) calc(100vw - 40px), min(calc(100vw - 96px), 1088px)"}
+                 sizes={slide.height > slide.width ? "440px" : "(max-width: 767px) calc(100vw - 40px), (max-width: 1023px) calc(100vw - 96px), min(calc(100vw - 480px), 704px)"}
                  width={slide.width} height={slide.height} alt={slide.label[language]}
                  loading={index ? "lazy" : "eager"} decoding="async" />
             <span class="text-link">{copy[language].enlarge}<span aria-hidden="true">↗</span></span>
@@ -61,10 +60,8 @@ const label = copy[language].screens;
 </script>
 
 <style>
-  .gallery-toolbar, .gallery-options { display: flex; justify-content: space-between; align-items: center; gap: var(--space-8); }
-  .gallery-toolbar { border-block: var(--border); padding-block: var(--space-1); margin-bottom: var(--space-4); flex-wrap: wrap; row-gap: var(--space-1); }
-  .gallery-label { font-size: var(--text-xs); color: var(--color-text-meta); }
-  .gallery-options { flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
+  .gallery-toolbar { border-block: var(--border); padding-block: var(--space-1); margin-bottom: var(--space-4); }
+  .gallery-options { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
   button { font: inherit; font-size: var(--text-sm); font-weight: var(--font-weight-medium); padding: 0; min-width: 44px; min-height: 44px; background: none; color: inherit; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
   button:hover { color: var(--color-main-700); border-color: var(--color-main-300); }
   button[aria-pressed="true"] { color: var(--color-main-700); border-color: currentColor; }
@@ -75,10 +72,9 @@ const label = copy[language].screens;
   figure a:hover .text-link { color: var(--color-main-700); }
   img { display: block; width: 100%; height: auto; border: var(--border); background: var(--color-surface); }
   .portrait img { margin-inline: auto; width: auto; max-width: min(100%, 440px); max-height: 68svh; }
-  figcaption { margin-top: var(--space-3); color: var(--color-text-meta); font-size: var(--text-sm); }
+  figcaption { margin-top: var(--space-3); color: var(--color-text-secondary); font-size: var(--text-sm); line-height: 1.7; text-wrap: balance; }
   @media (max-width: 767px) {
-    .gallery-label { display: none; }
-    .gallery-options { width: 100%; gap: var(--space-1) var(--space-3); }
+    .gallery-options { gap: var(--space-1) var(--space-3); }
     button { font-size: var(--text-xs); }
     figure .text-link { float: none; display: flex; justify-content: end; min-height: 44px; margin: 0; }
     figcaption { margin-top: 0; }

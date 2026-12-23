@@ -175,3 +175,15 @@ export function validPublishedOn(value: string, today: string): boolean {
   const date = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
 }
+
+export interface BodySection { heading?: string; paragraphs: string[] }
+
+/** 本文を「## 見出し」で区切る。見出しの無い本文は 1 つの節になる。ほかの Markdown 記法は解釈しない */
+export function bodySections(body: string): BodySection[] {
+  return body.split(/^(?=## )/m).flatMap((part) => {
+    const [, heading, text] = /^(?:## (.+)\n?)?([\s\S]*)$/.exec(part)!;
+    const paragraphs = text.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
+    if (!heading && !paragraphs.length) return [];
+    return [{ ...(heading ? { heading: heading.trim() } : {}), paragraphs }];
+  });
+}

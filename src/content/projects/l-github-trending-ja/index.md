@@ -32,32 +32,47 @@ locales:
     name: L-github-trending-ja
     tagline: 今日の GitHub Trending を、一枚ずつ読む。
     points:
-      - { label: 詳細, text: "GitHub Trending をカード形式で読める画面を設計・実装し、毎朝のデータ取得から翻訳、公開までを自動化しました。" }
+      - { label: 詳細, text: "GitHub Trending を、3 言語のカードで読めるサイト。" }
       - { label: 表紙, text: リポジトリの概要と README の冒頭を、日本語・英語・中国語で読めます。 }
   en:
     name: L-github-trending-ja
     tagline: Today’s GitHub Trending, one card at a time.
     points:
-      - { label: Detail, text: "I designed and built the card viewer and automated the daily translation and publication of GitHub Trending in three languages." }
+      - { label: Detail, text: "GitHub Trending as cards you can read in three languages." }
       - { label: Cover, text: "Every morning, browse repository descriptions and README excerpts in Japanese, English or Chinese." }
   zh:
     name: L-github-trending-ja
     tagline: 今天 GitHub 上有什么好项目？
     points:
-      - { label: 详情, text: "我设计并开发了三语卡片阅读器，也实现了每天自动获取、翻译和发布 GitHub 热榜的流程。" }
+      - { label: 详情, text: "用三种语言的卡片阅读 GitHub 热榜。" }
       - { label: 封面, text: 每天早上，把热榜仓库的简介和 README 开头译成中、日、英三种语言，一张卡片读一个项目。 }
 ---
 # ja
-ログインせずに、リポジトリの概要と README の冒頭を原文と訳文で読み比べられます。GitHub Actions で毎朝上位 30 件を取得し、Claude API で日本語・英語・中国語に翻訳します。翻訳結果は静的サイトとして Cloudflare Workers で配信しています。
+## できること
+ログインせずに、リポジトリの概要と README の冒頭を、原文と日本語・英語・中国語の訳文で読み比べられます。
 
-一部の README を取得できなかった場合は、公開後でも失敗した分だけ再取得できるようにしました。その日の順位や取得済みのデータは変わりません。
+## 担当したこと
+カード形式の画面を設計・実装し、毎朝上位 30 件の取得から翻訳、公開までを自動化しました。
+
+## 工夫
+一部の README を取得できなかった場合は、公開後でも失敗した分だけ再取得できます。その日の順位や取得済みのデータは変わりません。
 
 # en
-Readers can compare each description and README excerpt with the original without signing in. Every day, GitHub Actions fetches the top 30 repositories. The Claude API translates the text into Japanese, English and Chinese. Cloudflare Workers serves the resulting static site.
+## What it does
+Readers can compare each description and README excerpt with the original without signing in.
 
+## What I did
+I designed and built the card viewer and automated the daily run, from fetching the top 30 repositories to translating and publishing them.
+
+## A design choice
 If some READMEs are missing after publication, I can retry just those downloads without changing the day’s ranking or losing the entries already fetched.
 
 # zh
-访客无需登录，就能对照原文阅读仓库简介和 README 开头。GitHub Actions 每天获取排名前 30 的仓库，通过 Claude API 生成中、日、英三语译文，再由 Cloudflare Workers 发布静态站点。
+## 能做什么
+访客无需登录，就能对照原文阅读仓库简介和 README 开头。
 
+## 我负责的部分
+我设计并开发了卡片阅读界面，也实现了每天自动获取前 30 个仓库、翻译和发布的流程。
+
+## 设计上的考虑
 如果发布后发现部分 README 没有取到，我可以只重试失败的部分，保留当天的排名和已获取的内容。

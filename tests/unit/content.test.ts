@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { libraryOrder, projectPath, parseSections, validPublishedOn, type Project } from "../../src/content/model.ts";
+import { bodySections, libraryOrder, projectPath, parseSections, validPublishedOn, type Project } from "../../src/content/model.ts";
 
 test("preserves the three permanent project routes", () => {
   assert.equal(projectPath("ja", "l-homepage"), "/library/l-homepage/");
@@ -31,4 +31,12 @@ test("shows the newest two projects as exhibits and the rest as cards", () => {
   const unlisted = { ...project("hidden", "2026-04-01"), unlisted: true };
   assert.deepEqual(libraryOrder([unlisted, ...projects], "ja"), { exhibits, others });
   assert.deepEqual(libraryOrder([unlisted], "ja"), { exhibits: [], others: [] });
+});
+
+test("splits a project body into headed sections and keeps plain paragraphs", () => {
+  assert.deepEqual(bodySections("最初の段落\n\n次の段落"), [{ paragraphs: ["最初の段落", "次の段落"] }]);
+  assert.deepEqual(bodySections("## 課題\n一つ目\n\n二つ目\n\n## 工夫\n\n三つ目"), [
+    { heading: "課題", paragraphs: ["一つ目", "二つ目"] },
+    { heading: "工夫", paragraphs: ["三つ目"] },
+  ]);
 });

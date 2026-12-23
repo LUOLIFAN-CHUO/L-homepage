@@ -213,6 +213,18 @@ test("project and platform labels accept shared names or complete translations",
   assert.deepEqual((await inspect()).diagnostics.map(({ field }) => field), ["cardLabel.en"]);
 });
 
+test("rejects a body section that has a heading but no text", async (t) => {
+  const { root } = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const path = "src/content/projects/l-home";
+  await cp(new URL("../../" + path, import.meta.url), join(root, path), { recursive: true });
+  const file = join(root, path, "index.md");
+  const text = await readFile(file, "utf8");
+  await writeFile(file, text.replace(/(## What I did\n).*\n/, "$1"));
+  const result = await inspectContent(root, "2026-12-14");
+  assert.deepEqual(result.diagnostics.map(({ field }) => field), ["body.en"]);
+});
+
 test("L-home uses an illustrated cover and four localized views without shipping the local demo", async (t) => {
   const { root } = await fixture();
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -238,7 +250,9 @@ test("L-home uses an illustrated cover and four localized views without shipping
     assert.equal(detail.match(/<figure\b/g)?.length, 4);
     assert.match(detail, /href="https:\/\/github.com\/LUOLIFAN-CHUO\/L-home"/);
     assert.match(detail.split("</figure>")[0], /<figcaption[^>]*>[^<]*70 cm/);
-    assert.match(detail, /class="detail-credit"[^>]*>Fixture Person/);
+    assert.match(detail, /class="detail-meta"[^>]*>(個人開発|Solo project|个人开发)</);
+    assert.equal(detail.match(/<section class="note"/g)?.length, 3);
+    assert.doesNotMatch(detail, /<p>## /);
     assert.ok(detail.includes(label));
     assert.doesNotMatch(detail, /\/demo\/|file:\/\/|href="undefined"|\/media\/l-home-640.webp/);
     assert.match(detail, /\/media\/l-home\/1-1280.webp/);

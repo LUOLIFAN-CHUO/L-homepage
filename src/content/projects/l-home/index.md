@@ -46,13 +46,13 @@ locales:
       ここにソファを置いたら、
       バルコニーまで通れる？
     points:
-      - { label: 詳細, text: "家具を動かして通路幅を測れる間取りシミュレーターを設計・開発しました。" }
+      - { label: 詳細, text: "家具を動かして、通路幅を測れる間取りシミュレーター。" }
       - { label: 表紙, text: 間取り図で家具を動かして通路の幅を測り、同じ配置の部屋を 3D で見渡せます。 }
   en:
     name: L-home
     tagline: Will there be room to walk to the balcony if I put the sofa here?
     points:
-      - { label: Detail, text: "I designed and built a room planner that checks walking space as you move furniture." }
+      - { label: Detail, text: "A room planner that measures walking space as you move furniture." }
       - { label: Cover, text: "Arrange furniture on a floor plan, check the space to walk through, then switch to 3D to see the room." }
   zh:
     name: L-home
@@ -60,16 +60,35 @@ locales:
       沙发放这里，
       去阳台的路还够宽吗？
     points:
-      - { label: 详情, text: "我独立设计并开发了这款户型模拟器，移动家具就能检查通路宽度。" }
+      - { label: 详情, text: "挪动家具，就能量出通路宽度的户型模拟器。" }
       - { label: 封面, text: 在户型图上试摆家具，检查过道宽度，再切换到 3D，看看布置好的家。 }
 ---
 # ja
+## 課題
 机 2 台とベッド、ソファを一部屋に置こうと考えました。家具は収まっても、椅子を引いたときに後ろを通れるかが気になりました。
 
-そこで、間取り図で椅子を動かし、残りの通路幅を測れるようにしました。3D 表示では、机からベッドが見えるかどうかも確認できます。
+## 担当したこと
+間取り図と 3D 表示を備えた間取りシミュレーターを、一人で設計・開発しました。
+
+## できること
+間取り図で椅子を動かし、残りの通路幅を測れます。3D 表示では、机からベッドが見えるかどうかも確認できます。
 
 # en
-I wanted to fit two desks, a bed and a sofa in one room. Even if everything fit, could I still walk past the desks with the chairs pulled out? I made it possible to move the chairs on the floor plan, check the path and see the same layout in 3D.
+## The problem
+I wanted to fit two desks, a bed and a sofa in one room. Even if everything fit, could I still walk past the desks with the chairs pulled out?
+
+## What I did
+I designed and built the room planner on my own, with a floor plan and a 3D view.
+
+## What it does
+Move the chairs on the floor plan, check the path that is left and see the same layout in 3D.
 
 # zh
-我想在一间房里放下两张书桌、一张床和一张沙发。家具摆得下，椅子拉开后还能走过去吗？我把平面图和 3D 视图做在一起，可以在图上挪动椅子、检查通路，再切到 3D 看同一套布置。
+## 要解决的问题
+我想在一间房里放下两张书桌、一张床和一张沙发。家具摆得下，椅子拉开后还能走过去吗？
+
+## 我负责的部分
+我独立设计并开发了这款户型模拟器，包括平面图和 3D 视图。
+
+## 能做什么
+可以在平面图上挪动椅子、检查通路，再切到 3D 看同一套布置。
