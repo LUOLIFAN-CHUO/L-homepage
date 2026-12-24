@@ -1,5 +1,6 @@
 ---
 import ProjectGallery from "./ProjectGallery.astro";
+import TeamMemory from "./TeamMemory.astro";
 import MarkedName from "./MarkedName.astro";
 import { bodySections, pagePath, screenshotWidths, type Language, type Project } from "../content/model.ts";
 import { copy, externalTarget } from "../site/copy.ts";
@@ -25,6 +26,7 @@ const file = (width: number) => `/media/${project.slug}-${width}.webp`;
     <div class="detail-head rise">
       <h1 class="detail-title" data-id="S-03.E-03"><MarkedName name={name} /></h1>
       <p class="detail-tagline" data-id="S-03.E-04">{project.gallery ? points[0].text : tagline}</p>
+      {project.figures && <p class="detail-lead">{points[0].text}</p>}
       <p class="detail-meta" data-id="S-03.E-02">{meta.join(" · ")}</p>
       {(demo || project.projectUrl) && <div class="detail-actions">
         {demo && (
@@ -39,7 +41,7 @@ const file = (width: number) => `/media/${project.slug}-${width}.webp`;
         )}
       </div>}
     </div>
-    <div class="detail-stage">
+    {project.figures === "team-memory" ? <TeamMemory body={project.body[language]} {language} /> : <div class="detail-stage">
       {project.gallery ? (
         <ProjectGallery slides={project.gallery} slug={project.slug} language={language} />
       ) : (
@@ -57,7 +59,7 @@ const file = (width: number) => `/media/${project.slug}-${width}.webp`;
           </section>
         ))}
       </div>
-    </div>
+    </div>}
     <div class="detail-tech rise">
       <h2 class="note-title" data-id="S-03.E-07">{text.tech}</h2>
       <ul class="tech-list" data-id="S-03.E-08">{project.technologies.map((tech) => <li>{tech}</li>)}</ul>

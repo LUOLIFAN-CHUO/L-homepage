@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -262,6 +262,59 @@ test("L-home uses an illustrated cover and four localized views without shipping
   await writeFile(file, (await readFile(file, "utf8")).replace("./plan.webp", "../absent.webp"));
   const invalid = await inspectContent(root, "2026-12-14");
   assert.deepEqual(invalid.diagnostics.map(({ field }) => field), ["gallery[0].src"]);
+});
+
+test("Team Memory explains itself with pictures and credits Hindsight in every language", async (t) => {
+  const { root } = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const path = "src/content/projects/team-memory";
+  await cp(new URL("../../" + path, import.meta.url), join(root, path), { recursive: true });
+  const options = {
+    root, now: new Date("2026-12-23T03:00:00Z"),
+    loadBaseline: async () => ({ entries: [identity("fixture")] }),
+  };
+  assert.equal(await runSite("build", [], options), 0);
+  for (const [prefix, tagline, open, closed, example, mine, state, idea] of [
+    ["", "AI が知っていることは違う。", "プロジェクトの詳細を見る", "アプリとソースコードは非公開", "説明用の架空の例です。", "担当した改修", "今も修正を続けていて、効果の検証はこれからです。", "まだ実装していない仕組みです。"],
+    ["en/", "but every AI knows something different.", "View this project", "The app and source code are private", "A made-up example.", "What I changed", "I’m still making fixes, and I haven’t measured the effect yet.", "Not built yet."],
+    ["zh/", "每个人的 AI 知道的却不一样。", "看这个项目", "应用和源码不公开", "用来说明的虚构例子。", "我改造的部分", "目前还在修正，效果也还没有验证。", "还没有实现。"],
+  ]) {
+    const library = await readFile(join(root, "dist", prefix, "library/index.html"), "utf8");
+    assert.match(library, /class="illustrated-cover"[^>]*>.*?\/media\/team-memory-640\.webp/s);
+    const detail = await readFile(join(root, "dist", prefix, "library/team-memory/index.html"), "utf8");
+    assert.ok(library.includes(tagline) && library.includes(`aria-label="Team Memory · ${open}"`));
+    // 実画面が無いことを隠さず、例は架空、改修は修正中で効果は未検証、構想は未実装だと示し、OSS と担当を分けて見せる
+    for (const text of [tagline, closed, example, mine, state, idea]) assert.ok(detail.includes(text), `${prefix}: ${text}`);
+    assert.match(detail, /href="https:\/\/github\.com\/hindsightai\/hindsight" target="_blank" rel="noopener noreferrer"/);
+    const description = detail.match(/<meta name="description" content="([^"]*)"/)?.[1];
+    assert.ok(description?.includes(tagline) && !description.includes("\n") && description.length > tagline.length + 40);
+    assert.doesNotMatch(detail, /data-id="S-03\.E-(09|12|13)"|class="gallery"/);
+    // 理由の 4 枚、設計の 3 枚、更新前後の 2 枚、構想の 1 枚。絵が伝えることは文にもあるので、読み上げでは飛ばす
+    const pictures = detail.match(/<svg class="picture"[^>]*>/g) ?? [];
+    assert.equal(pictures.length, 10);
+    for (const picture of pictures) assert.match(picture, /viewBox="[-\d. ]+" aria-hidden="true"/);
+    assert.equal(detail.split('data-id="S-03.E-05"')[1].split("</ol>")[0].match(/<h3/g)?.length, 4);
+    assert.equal(detail.split('data-id="S-03.E-18"')[1].split("</ul>")[0].match(/<h3/g)?.length, 3);
+    assert.doesNotMatch(detail, /undefined|NaN/);
+    // 構成図は見ている言語で開き、同じ言語の詳細に戻る。OSS の名前、個人のパス、認証の説明は出さない
+    const diagram = `/diagrams/team-memory-${prefix.slice(0, 2) || "ja"}`;
+    assert.ok(detail.includes(`href="${diagram}.html?theme=light"`) && detail.includes(`<img src="${diagram}.webp"`));
+    assert.ok((await stat(join(root, "dist", `${diagram}.webp`))).size > 0);
+    const page = (await readFile(join(root, "dist", `${diagram}.html`), "utf8")).replace(/[A-Za-z0-9+/=]{300,}/g, "");
+    assert.ok(page.includes(`data-return-href="/${prefix}library/team-memory/"`));
+    assert.doesNotMatch(page, /hindsight|\/home\/|OAuth/i);
+    // 折り返し位置の印「|」を画面に出さない
+    assert.doesNotMatch(detail.slice(detail.indexOf('data-id="S-03.E-05"'), detail.indexOf('data-id="S-03.E-08"')), /\|/);
+  }
+  const file = join(root, path, "index.md");
+  const text = await readFile(file, "utf8");
+  const fieldsFor = async (figures: string) => {
+    await writeFile(file, text.replace("figures: team-memory", figures));
+    return (await inspectContent(root, "2026-12-23")).diagnostics.map(({ field }) => field);
+  };
+  assert.deepEqual(await fieldsFor("figures: unknown"), ["figures"]);
+  assert.deepEqual(await fieldsFor("figures: team-memory\ngallery:\n  - { src: ./cover.webp, label: { ja: a, en: a, zh: a }, caption: { ja: a, en: a, zh: a } }"), ["figures"]);
+  assert.deepEqual(await fieldsFor("unlisted: false"), ["projectUrl"]);
 });
 
 test("local mode is preview-only and only stages the standalone L-home file when available", async (t) => {

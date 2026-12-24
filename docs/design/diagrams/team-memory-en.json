@@ -1,0 +1,451 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Local setup",
+  "locale": "en",
+  "output": "team-memory-en.html",
+  "visual_preset": "editorial",
+  "feedback_links": false,
+  "quality_profile": "showcase",
+  "return": {
+   "href": "/en/library/team-memory/",
+   "label": "Back to Team Memory"
+  },
+  "viewBox": [
+   1402,
+   680
+  ]
+ },
+ "components": [
+  {
+   "id": "claude",
+   "type": "frontend",
+   "label": "Claude Code",
+   "sublabel": "Working session",
+   "icon": "terminal",
+   "detail": "Works only inside repositories that have been set up for it. In other directories the plugin does nothing.",
+   "pos": [
+    70,
+    482
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "hookStart",
+   "type": "backend",
+   "label": "Start hook",
+   "sublabel": "SessionStart",
+   "detail": "claude-sessionstart-hook.js. Passes in the tool descriptions, starts the commit import and decides whether to survey the code again.",
+   "pos": [
+    623,
+    482
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "hookPrompt",
+   "type": "backend",
+   "label": "Prompt hook",
+   "sublabel": "UserPromptSubmit",
+   "icon": "search",
+   "detail": "claude-hook.js. With autoInject set to recall, it searches on every prompt. On the first message of a session, or when the page list is empty, it also starts the commit import.",
+   "pos": [
+    70,
+    352
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "hookStop",
+   "type": "backend",
+   "label": "Stop hook",
+   "sublabel": "Stop",
+   "icon": "upload",
+   "detail": "claude-stop-hook.js. Reads the conversation log and syncs the new turns to the sessions API.",
+   "pos": [
+    371,
+    482
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "mcp",
+   "type": "backend",
+   "label": "MCP server",
+   "sublabel": "Search and write",
+   "icon": "tool",
+   "detail": "mcp-server.js. Tools include search_pages, read_page, reflect, ingest_document, capture_initiative and sync_status.",
+   "pos": [
+    371,
+    352
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "deepen",
+   "type": "backend",
+   "label": "Commit import",
+   "sublabel": "git log, target 300",
+   "icon": "sync",
+   "detail": "deepen.js. Runs in the background. Each run imports up to 50 commits that are not stored yet. Only one can run per bank at a time.",
+   "pos": [
+    938,
+    479
+   ],
+   "size": [
+    172,
+    72
+   ]
+  },
+  {
+   "id": "survey",
+   "type": "backend",
+   "label": "Code survey",
+   "sublabel": "claude -p, haiku",
+   "icon": "bot",
+   "detail": "A read-only Claude process watched by survey-supervisor.js. It writes four structure notes through its own MCP server.",
+   "pos": [
+    623,
+    349
+   ],
+   "size": [
+    172,
+    72
+   ]
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "API server",
+   "sublabel": "localhost:8888",
+   "icon": "server",
+   "emphasis": true,
+   "detail": "Stores and searches memories. Runs in the same process as the worker.",
+   "pos": [
+    623,
+    186
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "worker",
+   "type": "backend",
+   "label": "Worker",
+   "sublabel": "3 slots, 1 to consolidate",
+   "icon": "queue",
+   "detail": "Polls the task queue in the database. Task chain: session_sync → batch_retain → retain → consolidation. Each consolidation handles up to 100 items and queues the rest automatically.",
+   "pos": [
+    938,
+    57
+   ],
+   "size": [
+    172,
+    72
+   ]
+  },
+  {
+   "id": "models",
+   "type": "backend",
+   "label": "Local models",
+   "sublabel": "bge-m3, hs-rerank-1 (CPU)",
+   "icon": "brain",
+   "detail": "BAAI/bge-m3 creates 1024-dimension vectors and hs-rerank-1 reranks the results. Both run on the CPU inside the container.",
+   "pos": [
+    623,
+    57
+   ],
+   "size": [
+    172,
+    72
+   ]
+  },
+  {
+   "id": "pg",
+   "type": "database",
+   "label": "PostgreSQL",
+   "sublabel": "Memories, pages, tasks",
+   "detail": "PostgreSQL 18.7 inside the container. The data lives in a Docker volume, so it survives when the container is rebuilt.",
+   "pos": [
+    938,
+    183
+   ],
+   "size": [
+    172,
+    72
+   ]
+  },
+  {
+   "id": "ui",
+   "type": "frontend",
+   "label": "Control panel",
+   "sublabel": "localhost:9999",
+   "icon": "eye",
+   "detail": "The Next.js Control Plane, used in the browser to view and manage memory banks.",
+   "pos": [
+    371,
+    60
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "llm",
+   "type": "external",
+   "label": "ChatGPT",
+   "sublabel": "gpt-6-luna",
+   "icon": "ai",
+   "detail": "The only part on the server side that needs an outside connection.",
+   "pos": [
+    1190,
+    352
+   ],
+   "size": [
+    172,
+    66
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Local WSL",
+   "wraps": [
+    "claude",
+    "hookStart",
+    "hookPrompt",
+    "hookStop",
+    "mcp",
+    "deepen",
+    "survey"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Docker container",
+   "wraps": [
+    "api",
+    "worker",
+    "models",
+    "pg",
+    "ui"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "c1",
+   "from": "claude",
+   "to": "hookStart",
+   "label": "Session starts",
+   "via": [
+    [
+     156,
+     601
+    ],
+    [
+     709,
+     601
+    ]
+   ],
+   "fromSide": "bottom",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c2",
+   "from": "claude",
+   "to": "hookPrompt",
+   "label": "Every prompt",
+   "variant": "emphasis",
+   "fromSide": "top",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c3",
+   "from": "hookPrompt",
+   "to": "claude",
+   "label": "Passes hits",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "c4",
+   "from": "claude",
+   "to": "hookStop",
+   "label": "End of a reply",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "c5",
+   "from": "claude",
+   "to": "mcp",
+   "label": "On demand",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "c6",
+   "from": "hookStart",
+   "to": "deepen",
+   "label": "Starts",
+   "variant": "dashed",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "c7",
+   "from": "hookStart",
+   "to": "survey",
+   "label": "After 20 commits",
+   "variant": "dashed",
+   "detail": "Starts when 20 or more commits have been added since the last survey, or when the last survey left no result.",
+   "fromSide": "top",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c8",
+   "from": "hookPrompt",
+   "to": "api",
+   "label": "recall, cutoff 0.55",
+   "variant": "emphasis",
+   "detail": "Searches only world memories and drops anything with a rerank score below 0.55.",
+   "fromSide": "top",
+   "toSide": "left",
+   "labelDx": -130
+  },
+  {
+   "id": "c9",
+   "from": "hookStop",
+   "to": "api",
+   "label": "Syncs the chat",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c10",
+   "from": "mcp",
+   "to": "api",
+   "label": "Search, write",
+   "fromSide": "top",
+   "toSide": "left"
+  },
+  {
+   "id": "c11",
+   "from": "deepen",
+   "to": "api",
+   "label": "Up to 50 per run",
+   "variant": "dashed",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "c12",
+   "from": "survey",
+   "to": "api",
+   "label": "Writes 4 notes",
+   "variant": "dashed",
+   "fromSide": "top",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c13",
+   "from": "api",
+   "to": "models",
+   "label": "Embed, rerank",
+   "fromSide": "top",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c14",
+   "from": "api",
+   "to": "pg",
+   "label": "Search, store",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "c15",
+   "from": "worker",
+   "to": "pg",
+   "label": "Take tasks, save",
+   "variant": "emphasis",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "c16",
+   "from": "worker",
+   "to": "models",
+   "label": "Embed",
+   "fromSide": "left",
+   "toSide": "right"
+  },
+  {
+   "id": "c17",
+   "from": "worker",
+   "to": "llm",
+   "label": "Extract, consolidate, write pages",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "top"
+  },
+  {
+   "id": "c18",
+   "from": "api",
+   "to": "llm",
+   "label": "reflect only",
+   "fromSide": "right",
+   "toSide": "top"
+  },
+  {
+   "id": "c19",
+   "from": "ui",
+   "to": "api",
+   "label": "View, manage",
+   "fromSide": "bottom",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "How a chat becomes a memory",
+   "items": [
+    "The stop hook only sends the log. The worker extracts and consolidates it later, so what was just said cannot be searched right away.",
+    "The task queue is in the database, so work picks up where it left off after a restart."
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "When offline, or when the server is down",
+   "items": [
+    "Automatic recall uses only local models. Extraction, consolidation and reflect need ChatGPT and stop when offline.",
+    "Before the container is up, that turn has no memories and the commit import fails. Wait for the next session, or run deepen.js by hand."
+   ]
+  }
+ ]
+}

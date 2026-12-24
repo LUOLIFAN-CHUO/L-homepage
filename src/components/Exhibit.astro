@@ -1,6 +1,6 @@
 ---
 import MarkedName from "./MarkedName.astro";
-import { mobileShotWidth, screenshotWidths, type Language, type Project } from "../content/model.ts";
+import { isIllustrated, mobileShotWidth, screenshotWidths, type Language, type Project } from "../content/model.ts";
 import { copy, externalTarget } from "../site/copy.ts";
 
 // 入口では「最新の項目」の h2 の下に置くので、名前の見出しを h3 にし、画像を先に読まない
@@ -10,8 +10,8 @@ const { project, language, order, elementId, heading = "h2", eager = order === 1
 const Heading = heading;
 const text = copy[language];
 const { name, tagline, points } = project.locales[language];
-const illustrated = Boolean(project.gallery);
-const openLabel = illustrated ? text.viewScreens : text.open;
+const illustrated = isIllustrated(project);
+const openLabel = project.gallery ? text.viewScreens : text.open;
 const shot = project.screenshot;
 const widths = screenshotWidths(shot.width);
 const file = (width: number) => `/media/${project.slug}-${width}.webp`;

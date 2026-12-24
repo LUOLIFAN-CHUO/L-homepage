@@ -45,8 +45,10 @@ if (screen === "S-04") {
   description = content.profile.locales[language].role;
 }
 if (project) {
-  title = `${project.locales[language].name} — L-ibrary`;
-  description = project.locales[language].tagline;
+  const { name, tagline, points } = project.locales[language];
+  title = `${name} — L-ibrary`;
+  // 図解の作品は一言だけでは何のツールか伝わらないので、説明を続ける
+  description = [...tagline.split("\n"), ...(project.figures ? [points[0].text] : [])].join(language === "en" ? " " : "");
 }
 ---
 <SiteLayout {language} {screen} {path} {title} {description} profile={content.profile}>

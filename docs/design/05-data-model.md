@@ -66,10 +66,11 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 | publishedOn | string | 必須・不可 | 実在する `YYYY-MM-DD`、実行開始の JST 日付以下。YAML の日付型への暗黙変換をせず文字列で読む。表示せず並び順に使う | R-10-2 / R-10-4、R-01-3 |
 | unlisted | boolean | 任意・不可 | true の場合も詳細 URL と公開済みの照合を保ち、入口と一覧の表示・件数・採番から外す。省略時は false | R-01-5 / R-02-7 |
 | cardLabel | string または object<ja,en,zh:string> | 任意・不可 | 展示、カード、挿絵つき作品の署名に表示する担当範囲。共通の文字列か三語すべての非空文字列。省略時は一覧で各言語のプロジェクト表記を使い、署名は氏名のみ | R-02-7 |
-| projectUrl | string | gallery があるときだけ省略可・不可 | §2 の URL 共通規則。原型の「ソースを見る」に対応するプロジェクトのソース URL | R-03-5 / R-10-9 |
+| projectUrl | string | gallery か figures があるときだけ省略可・不可 | §2 の URL 共通規則。原型の「ソースを見る」に対応するプロジェクトのソース URL | R-03-5 / R-10-9 |
 | liveUrl | string | 省略可・不可 | 登録したときだけ URL 共通規則。動いている実物の URL。展示と S-03 の「サイトを開く」に使う。到達できるかは検査しない | ADR-018 |
 | technologies | array<string> | 必須・不可 | 1 要素以上、各要素は空でない。登録順で表示。言語により複製しない | R-10-9 |
 | gallery | array<object> | 省略可・不可 | 1 枚以上。各 src は screenshot.src と同じ規則。label と caption は三語の非空文字列。指定時は screenshot を表紙に使い、要点の 1 件目の text を詳細の導入、2 件目を展示の説明に使う | ADR-019 |
+| figures | enum | 省略可・不可 | `team-memory` のみ。gallery との併用は不可。指定時は screenshot を表紙に使い、詳細に専用の図解を表示する。要点の使い方は gallery と同じで、1 件目はページの説明にも使う | ADR-022 |
 | screenshot | object | 必須・不可 | src と alt を持つ。mobileSrc は任意。以下の 3 行 | R-10-9 / N-04 |
 | screenshot.src | string | 必須・不可 | 同じ項目フォルダにある PNG / JPEG / WebP の相対パス。通常ファイルで画像として読めること。外部 URL、絶対パス、フォルダ外への移動、symlink は不可 | R-10-9 |
 | screenshot.mobileSrc | string | 省略可・不可 | スマホ画面のスクリーンショット。書くなら src と同じ制約。S-02 の展示で主のスクリーンショットに重ねる飾りで、代替テキストは持たない | R-10-9 / R-02-7 |

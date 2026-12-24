@@ -1,0 +1,20 @@
+---
+import { pictures, type PictureName } from "../site/memory-pictures.ts";
+
+// 絵が伝えることは、隣の文にも書く。読み上げでは絵を飛ばす
+const { name } = Astro.props as { name: PictureName };
+const { box, body } = pictures[name];
+---
+<svg class="picture" viewBox={box} aria-hidden="true" set:html={body} />
+
+<style>
+  .picture { display: block; width: 100%; fill: none; stroke: var(--color-text-primary); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .picture :global(.paper) { fill: var(--color-surface); }
+  .picture :global(.ink) { fill: var(--color-text-primary); }
+  .picture :global(.shade) { stroke-width: 1; opacity: .4; }
+  .picture :global(.old) { stroke: var(--color-text-meta); stroke-dasharray: 3.5 3.5; }
+  .picture :global(.old .paper), .picture :global(.old .ink) { fill: var(--color-background); }
+  .picture :global(.thread) { stroke: var(--color-main-500); stroke-width: 2.5; }
+  .picture :global(.thread .ink), .picture :global(.ribbon) { fill: var(--color-main-500); stroke: none; }
+  .picture :global(text) { fill: var(--color-text-primary); stroke: none; font: var(--font-weight-bold) 15px var(--font-heading); text-anchor: middle; }
+</style>

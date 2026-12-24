@@ -1,0 +1,9 @@
+---
+// 短い見出しや札を「|」の位置だけで折り返す。auto-phrase の無い Safari でも、語の途中で切れない。
+// 使う側の日本語には word-break: keep-all を指定する。「|」の無い文はそのまま出す
+const { text } = Astro.props as { text: string };
+const phrases = text.split("|");
+---
+{phrases.length === 1 ? text : phrases.map((phrase, index) => (
+  <Fragment>{index > 0 && <wbr />}{phrase.replaceAll(" ", "\u00a0")}</Fragment>
+))}

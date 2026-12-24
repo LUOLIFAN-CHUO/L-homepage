@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SiteContent } from "../src/content/model.ts";
 import { copy } from "../src/site/copy.ts";
+import { teamMemory } from "../src/site/team-memory.ts";
 
 const families = [
   { name: "shippori-mincho", weights: [500, 700] },
@@ -9,7 +10,8 @@ const families = [
 ];
 
 function siteCharacters(content: SiteContent): number[] {
-  const text = JSON.stringify(content) + JSON.stringify(copy) + "日本語中文©—←→↗’";
+  const figures = content.projects.some((project) => project.figures) ? JSON.stringify(teamMemory) : "";
+  const text = JSON.stringify(content) + JSON.stringify(copy) + figures + "日本語中文©—←→↗’";
   const points = new Set(Array.from(text, (character) => character.codePointAt(0)!));
   for (let point = 32; point <= 126; point++) points.add(point);
   return [...points].filter((point) => point >= 32).sort((a, b) => a - b);

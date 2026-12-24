@@ -416,6 +416,9 @@ a.mini-card:active .mini-name { color: var(--color-main-900); }
 .detail-title { width: fit-content; max-width: 100%; view-transition-name: vt-item-title; font-size: clamp(2.625rem, 5vw, 4.5rem); line-height: 1.1; font-weight: var(--font-weight-bold); }
 .detail-tagline { max-width: 32em; margin-top: 20px; }
 .detail-tagline:lang(en) { max-width: 65ch; }
+/* 図解の作品は、一覧と同じ一言を改行ごと見せ、下に何のツールかを添える */
+.detail-tagline:has(+ .detail-lead) { font-size: min(var(--text-lg), 6.2vw); line-height: 1.5; white-space: pre-line; }
+.detail-lead { max-width: 56em; margin-top: var(--space-3); font-size: 1.0625rem; line-height: 1.7; color: var(--color-text-secondary); line-break: strict; text-wrap: pretty; }
 .detail-meta { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-text-meta); }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); margin-top: var(--space-6); }
 /* 画面の横に解説を置く。1024px 未満では画面の下に続ける */
@@ -424,7 +427,7 @@ a.mini-card:active .mini-name { color: var(--color-main-900); }
 .shot-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .note p, .timeline-text, .cover-intro, .entry-desc { text-wrap: pretty; }
 /* 日本語は句読点や長音符が行頭に来ないようにし、対応ブラウザでは文節で折り返す */
-:lang(ja):is(.detail-tagline, .timeline-title, .timeline-text, .exhibit-tagline, .cover-intro, .mini-tagline) {
+:lang(ja):is(.detail-tagline, .detail-lead, .detail-meta, .timeline-title, .timeline-text, .exhibit-tagline, .cover-intro, .mini-tagline) {
   line-break: strict;
   word-break: auto-phrase;
   overflow-wrap: anywhere;

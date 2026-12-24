@@ -11,6 +11,9 @@ export interface ProjectIdentity {
   urls: Localized<string>;
 }
 
+/** 実画面の代わりに図解で見せる作品。値ごとに専用の部品がある */
+export const figureSets = ["team-memory"] as const;
+
 export interface ProjectPoint {
   label: string;
   text: string;
@@ -31,6 +34,8 @@ export interface Project extends ProjectIdentity {
     width: number;
     height: number;
   }[];
+  /** 指定時も screenshot を一覧の挿絵として使い、詳細に図解を置く。gallery とは併用しない */
+  figures?: typeof figureSets[number];
   /** 動いている実物の URL（任意）。あると展示と詳細に「サイトを開く」が出る */
   liveUrl?: string;
   technologies: string[];
@@ -42,6 +47,11 @@ export interface Project extends ProjectIdentity {
     height: number;
     mobile?: { width: number; height: number };
   };
+}
+
+/** 一覧でブラウザの枠ではなく挿絵として見せるか */
+export function isIllustrated(project: Pick<Project, "gallery" | "figures">): boolean {
+  return Boolean(project.gallery || project.figures);
 }
 
 export const exhibitLimit = 2;

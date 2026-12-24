@@ -1,0 +1,297 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "本机架构",
+  "locale": "zh-CN",
+  "output": "team-memory-zh.html",
+  "visual_preset": "editorial",
+  "feedback_links": false,
+  "quality_profile": "showcase",
+  "return": {
+   "href": "/zh/library/team-memory/",
+   "label": "返回 Team Memory"
+  }
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "components": [
+  {
+   "id": "claude",
+   "type": "frontend",
+   "label": "Claude Code",
+   "sublabel": "开发中的会话",
+   "icon": "terminal",
+   "detail": "只在设置过的仓库里工作，在其他目录里插件不工作。"
+  },
+  {
+   "id": "hookStart",
+   "type": "backend",
+   "label": "开场钩子",
+   "sublabel": "SessionStart",
+   "detail": "claude-sessionstart-hook.js。注入工具说明，启动提交导入，并检查要不要重新普查代码。"
+  },
+  {
+   "id": "hookPrompt",
+   "type": "backend",
+   "label": "提问钩子",
+   "sublabel": "UserPromptSubmit",
+   "icon": "search",
+   "detail": "claude-hook.js。autoInject 为 recall，每次提问都查一次。会话的第一条消息，或页面列表为空时，也会启动提交导入。"
+  },
+  {
+   "id": "hookStop",
+   "type": "backend",
+   "label": "收尾钩子",
+   "sublabel": "Stop",
+   "icon": "upload",
+   "detail": "claude-stop-hook.js。读取对话记录，把新增的轮次同步到 sessions 接口。"
+  },
+  {
+   "id": "mcp",
+   "type": "backend",
+   "label": "MCP 服务",
+   "sublabel": "查询和写入工具",
+   "icon": "tool",
+   "detail": "mcp-server.js。工具包括 search_pages、read_page、reflect、ingest_document、capture_initiative、sync_status。"
+  },
+  {
+   "id": "deepen",
+   "type": "backend",
+   "label": "提交导入",
+   "sublabel": "读 git 历史，目标 300 个",
+   "icon": "sync",
+   "detail": "deepen.js，后台进程。每次运行最多导入 50 个还没入库的提交，同一个库同时只能有一个在跑。"
+  },
+  {
+   "id": "survey",
+   "type": "backend",
+   "label": "代码普查",
+   "sublabel": "claude -p，默认 haiku",
+   "icon": "bot",
+   "detail": "由 survey-supervisor.js 看管的只读 Claude 进程，用自己的 MCP 服务写入 4 篇结构说明。"
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "API 服务",
+   "sublabel": "localhost:8888",
+   "icon": "server",
+   "emphasis": true,
+   "detail": "负责保存和检索记忆。和后台 Worker 在同一个进程里。"
+  },
+  {
+   "id": "worker",
+   "type": "backend",
+   "label": "后台 Worker",
+   "sublabel": "3 个槽位，1 个留给整理",
+   "icon": "queue",
+   "detail": "轮询数据库里的任务队列。任务链：session_sync → batch_retain → retain → consolidation。整理每轮最多 100 条，没做完就自动续排。"
+  },
+  {
+   "id": "models",
+   "type": "backend",
+   "label": "本地模型",
+   "sublabel": "bge-m3、hs-rerank-1（CPU）",
+   "icon": "brain",
+   "detail": "BAAI/bge-m3 生成 1024 维向量，hs-rerank-1 做重排，都在容器里用 CPU 运行。"
+  },
+  {
+   "id": "pg",
+   "type": "database",
+   "label": "PostgreSQL",
+   "sublabel": "记忆、页面、任务队列",
+   "detail": "容器内置的 PostgreSQL 18.7，数据在 Docker 卷里，重建容器不丢。"
+  },
+  {
+   "id": "ui",
+   "type": "frontend",
+   "label": "网页控制台",
+   "sublabel": "localhost:9999",
+   "icon": "eye",
+   "detail": "Next.js 做的 Control Plane，在浏览器里查看和管理记忆库。"
+  },
+  {
+   "id": "llm",
+   "type": "external",
+   "label": "ChatGPT",
+   "sublabel": "gpt-6-luna",
+   "icon": "ai",
+   "detail": "服务端只有这里需要联网。"
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "WSL 本机",
+   "wraps": [
+    "claude",
+    "hookStart",
+    "hookPrompt",
+    "hookStop",
+    "mcp",
+    "deepen",
+    "survey"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Docker 容器",
+   "wraps": [
+    "api",
+    "worker",
+    "models",
+    "pg",
+    "ui"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "c1",
+   "from": "claude",
+   "to": "hookStart",
+   "label": "开会话"
+  },
+  {
+   "id": "c2",
+   "from": "claude",
+   "to": "hookPrompt",
+   "label": "每次提问",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c3",
+   "from": "hookPrompt",
+   "to": "claude",
+   "label": "有命中才注入"
+  },
+  {
+   "id": "c4",
+   "from": "claude",
+   "to": "hookStop",
+   "label": "每轮结束",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c5",
+   "from": "claude",
+   "to": "mcp",
+   "label": "主动调用"
+  },
+  {
+   "id": "c6",
+   "from": "hookStart",
+   "to": "deepen",
+   "label": "启动",
+   "variant": "dashed"
+  },
+  {
+   "id": "c7",
+   "from": "hookStart",
+   "to": "survey",
+   "label": "新增满 20 个提交",
+   "variant": "dashed",
+   "detail": "距上次普查满 20 个提交，或上次普查没有留下结果时启动。"
+  },
+  {
+   "id": "c8",
+   "from": "hookPrompt",
+   "to": "api",
+   "label": "recall，门槛 0.55",
+   "variant": "emphasis",
+   "detail": "只查 world 类记忆，重排得分不到 0.55 的不返回。"
+  },
+  {
+   "id": "c9",
+   "from": "hookStop",
+   "to": "api",
+   "label": "同步对话",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c10",
+   "from": "mcp",
+   "to": "api",
+   "label": "查询、写入"
+  },
+  {
+   "id": "c11",
+   "from": "deepen",
+   "to": "api",
+   "label": "每次最多 50 个提交",
+   "variant": "dashed"
+  },
+  {
+   "id": "c12",
+   "from": "survey",
+   "to": "api",
+   "label": "写入 4 篇说明",
+   "variant": "dashed"
+  },
+  {
+   "id": "c13",
+   "from": "api",
+   "to": "models",
+   "label": "向量、重排"
+  },
+  {
+   "id": "c14",
+   "from": "api",
+   "to": "pg",
+   "label": "检索、存原文、排队",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c15",
+   "from": "worker",
+   "to": "pg",
+   "label": "领任务、写回记忆",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c16",
+   "from": "worker",
+   "to": "models",
+   "label": "向量化"
+  },
+  {
+   "id": "c17",
+   "from": "worker",
+   "to": "llm",
+   "label": "提取、整理、写页面",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c18",
+   "from": "api",
+   "to": "llm",
+   "label": "仅 reflect"
+  },
+  {
+   "id": "c19",
+   "from": "ui",
+   "to": "api",
+   "label": "查看、管理"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "从对话到记忆",
+   "items": [
+    "收尾钩子只负责上传，提取和整理由 Worker 在后台慢慢做，所以刚聊完的内容不会马上能搜到。",
+    "任务队列存在数据库里，重启后接着做。"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "断网或服务没起来时",
+   "items": [
+    "自动查记忆只用本地模型；提取、整理和 reflect 要连 ChatGPT，断网就停。",
+    "容器还没启动好时，这一轮没有记忆，提交导入也会失败，要等下次开会话，或手动运行 deepen.js。"
+   ]
+  }
+ ]
+}

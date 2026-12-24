@@ -105,6 +105,12 @@ window.addEventListener("pageswap", (event) => {
   const next = swap.activation?.entry?.url;
   if (!next) return;
   const nextPath = new URL(next).pathname;
+  // 構成図のページには切り替えの演出が無い。先に取りやめないと、移った先で失敗が記録される
+  if (nextPath.startsWith("/diagrams/")) {
+    swap.viewTransition.ready.catch(() => {});
+    swap.viewTransition.skipTransition();
+    return;
+  }
   if (takenBook?.pathname === nextPath) {
     const book = takenBook;
     book.style.viewTransitionName = "vt-book";

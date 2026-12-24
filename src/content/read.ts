@@ -4,7 +4,7 @@ import { dirname, extname, join, posix } from "node:path";
 import sharp from "sharp";
 import { isAlias, parseDocument, visit } from "yaml";
 import {
-  bodySections, identity, languages, localized, parseSections, pointRange, publicImagePattern, slugPattern, validPublishedOn,
+  bodySections, figureSets, identity, languages, localized, parseSections, pointRange, publicImagePattern, slugPattern, validPublishedOn,
   type ArchiveCard, type Credential, type HistoryEntry, type Profile, type PublicImage, type Project, type ProjectIdentity, type ProjectPoint, type SiteContent,
 } from "./model.ts";
 
@@ -171,7 +171,7 @@ async function readProject(
 ): Promise<ContentProject | undefined> {
   const before = diagnostics.length;
   const v = validate(file, diagnostics);
-  v.object(raw, "", ["schemaVersion", "slug", "kind", "status", "publishedOn", "unlisted", "cardLabel", "projectUrl", "liveUrl", "technologies", "screenshot", "gallery", "locales"]);
+  v.object(raw, "", ["schemaVersion", "slug", "kind", "status", "publishedOn", "unlisted", "cardLabel", "projectUrl", "liveUrl", "technologies", "screenshot", "gallery", "figures", "locales"]);
   v.version(raw.schemaVersion);
 
   const slug = v.string(raw.slug, "slug", "标识名");
@@ -214,7 +214,11 @@ async function readProject(
       v.issue(`${path}.src`, `缺少可读取的实机截图：${src}。`);
     }
   }
-  const projectUrl = slides.length && raw.projectUrl === undefined
+  const figuresName = raw.figures === undefined ? undefined : v.string(raw.figures, "figures", "图解");
+  const figures = figureSets.find((name) => name === figuresName);
+  if (figuresName && !figures) v.issue("figures", `没有名为 ${figuresName} 的图解。`);
+  else if (figures && slides.length) v.issue("figures", "图解和实机图集只能填写一项。");
+  const projectUrl = (slides.length || figuresName) && raw.projectUrl === undefined
     ? undefined : v.url(raw.projectUrl, "projectUrl", "项目链接");
   const liveUrl = raw.liveUrl === undefined ? undefined : v.url(raw.liveUrl, "liveUrl", "网站链接");
   const technologies = v.strings(raw.technologies, "technologies", "使用的技术");
@@ -290,7 +294,7 @@ async function readProject(
   if (diagnostics.length !== before || !decoded) return;
   const { image, width, height } = decoded;
   return {
-    data: { ...identity(slug), publishedOn, unlisted, cardLabel, projectUrl, ...(gallery.length ? { gallery } : {}), ...(liveUrl ? { liveUrl } : {}), technologies, locales, body,
+    data: { ...identity(slug), publishedOn, unlisted, cardLabel, projectUrl, ...(gallery.length ? { gallery } : {}), ...(figures ? { figures } : {}), ...(liveUrl ? { liveUrl } : {}), technologies, locales, body,
       screenshot: { alt: descriptions, width, height,
         ...(mobile ? { mobile: { width: mobile.width, height: mobile.height } } : {}) } },
     image,

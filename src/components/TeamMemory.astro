@@ -1,0 +1,175 @@
+---
+import MemoryPicture from "./MemoryPicture.astro";
+import Phrases from "./Phrases.astro";
+import { bodySections, type Language } from "../content/model.ts";
+import { externalTarget } from "../site/copy.ts";
+import { hindsightUrl, teamMemory } from "../site/team-memory.ts";
+
+const { body, language } = Astro.props as { body: string; language: Language };
+const { choices, diagram, example, idea, story, upstream } = teamMemory[language];
+// 本文は 4 節: コードだけでは分からないこと、担当、構想、今後の課題。後ろの 2 節は、まだできていないことを最初の段落に書く
+const [reason, work, plan, future] = bodySections(body);
+const [planLead, ...planText] = plan.paragraphs;
+const [futureLead, ...questions] = future.paragraphs;
+const scenes = ["same", "drift", "align", "shared"] as const;
+const choicePictures = ["pick", "weigh", "replace"] as const;
+const answers = [{ ...example.before, source: "outdated" }, { ...example.after, source: "updated" }] as const;
+---
+<figure class="story" data-id="S-03.E-05" aria-labelledby="story-title">
+  <h2 class="figure-title" id="story-title"><Phrases text={story.title} /></h2>
+  <ol>
+    {story.scenes.map(({ name, text }, index) => (
+      <li class:list={{ mine: scenes[index] === "align" }}>
+        <p class="number">{index + 1}{scenes[index] === "align" && <b>{story.mine}</b>}</p>
+        <MemoryPicture name={scenes[index]} />
+        <h3>{name}</h3>
+        <p class="caption"><Phrases {text} /></p>
+      </li>
+    ))}
+  </ol>
+</figure>
+<div class="memory">
+  <div data-id="S-03.E-06">
+    <div class="detail-tech rise">
+      <h2 class="note-title">{reason.heading}</h2>
+      <div>{reason.paragraphs.map((paragraph) => <p class="plain">{paragraph}</p>)}</div>
+    </div>
+    <div class="detail-tech top rise">
+      <h2 class="note-title">{work.heading}</h2>
+      <div class="work">
+        <div>
+          {work.paragraphs.map((paragraph) => <p class="plain">{paragraph}</p>)}
+          <a class="text-link" data-id="S-03.E-14" data-f="F-03" href={hindsightUrl} {...externalTarget(hindsightUrl)}>
+            {upstream}<span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        {/* 構成図は OS の設定で暗い配色になるため、サイトに合わせて明るい配色で開く */}
+        <a class="diagram" data-id="S-03.E-19" data-f="F-03" href={`/diagrams/team-memory-${language}.html?theme=light`}>
+          <img src={`/diagrams/team-memory-${language}.webp`} width="1080" height="479" alt={diagram.alt} decoding="sync" />
+          <span class="text-link">{diagram.open}<span aria-hidden="true">→</span></span>
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="detail-tech top rise" data-id="S-03.E-18">
+    <h2 class="note-title">{choices.title}</h2>
+    <ul class="points">
+      {choices.items.map(({ name, text }, index) => (
+        <li><MemoryPicture name={choicePictures[index]} /><h3><Phrases text={name} /></h3><p class="caption"><Phrases {text} /></p></li>
+      ))}
+    </ul>
+  </div>
+  <div class="detail-tech rise" data-id="S-03.E-15">
+    <h2 class="note-title"><Phrases text={example.title} /></h2>
+    <div>
+      <p class="lead">{example.note}</p>
+      <p class="question"><span>{example.who}</span><Phrases text={example.question} /></p>
+      <dl class="answers">
+        {answers.map(({ label, answer, basis, source }) => (
+          <div>
+            <dt>{label}</dt>
+            <dd class="answer"><Phrases text={answer} /></dd>
+            <dd class="basis"><MemoryPicture name={source} /><span><Phrases text={basis} /></span></dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </div>
+  <div class="detail-tech rise" data-id="S-03.E-17">
+    <h2 class="note-title">{plan.heading}</h2>
+    <div>
+      <p class="lead">{planLead}</p>
+      {planText.map((paragraph) => <p class="plain">{paragraph}</p>)}
+      <figure class="idea">
+        <MemoryPicture name="conflict" />
+        <span class="wire" aria-hidden="true"></span>
+        <div class="message">
+          <p class="channel">{idea.channel}</p>
+          <p class="message-title">{idea.notice}</p>
+          <dl>{idea.sides.map(({ name, text }) => <div><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+        </div>
+        <figcaption>{idea.caption}</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="detail-tech rise" data-id="S-03.E-16">
+    <h2 class="note-title">{future.heading}</h2>
+    <div>
+      <p class="lead">{futureLead}</p>
+      <ul class="questions">{questions.map((question) => <li>{question}</li>)}</ul>
+    </div>
+  </div>
+</div>
+
+<style>
+  figure { margin: 0; }
+  h3 { margin: var(--space-4) 0 0; font: var(--font-weight-bold) 1.1875rem/1.6 var(--font-heading); letter-spacing: .02em; text-wrap: balance; }
+  .caption { margin-top: var(--space-1); font-size: 1rem; line-height: 1.7; line-break: strict; text-wrap: balance; }
+  /* 理由から結果までを 4 枚の絵で見せる。見出しの朱色は、本人が担当した 3 枚目だけに使う */
+  .figure-title { margin-bottom: var(--space-4); padding-top: 14px; border-top: var(--border); font: var(--font-weight-bold) var(--text-lg)/1.4 var(--font-heading); letter-spacing: .04em; text-wrap: balance; }
+  .story ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-12) var(--space-8); }
+  .number { margin-bottom: var(--space-3); font: var(--font-weight-bold) 1.0625rem/1.5 var(--font-heading); color: var(--color-text-secondary); }
+  .number b { margin-left: var(--space-3); font: var(--font-weight-bold) var(--text-sm)/1 var(--font-body); }
+  .mine .number, .mine h3 { color: var(--color-main-700); }
+  /* 絵の下は、左に見出し、右に絵と短い文を置く。1 つの区画で話すことは 1 つにする */
+  .memory { margin-top: var(--space-16); font-size: 1rem; line-height: 1.8; line-break: strict; }
+  .memory .detail-tech { margin-top: 0; padding-block: var(--space-12); }
+  .memory > .detail-tech:last-child { padding-bottom: var(--space-2); }
+  .memory .top { align-items: start; }
+  .plain { text-wrap: pretty; }
+  .plain + .plain { margin-top: var(--space-2); }
+  .note-title { text-wrap: balance; }
+  .lead { color: var(--color-text-secondary); }
+  .lead + p { margin-top: var(--space-2); }
+  .work { display: grid; grid-template-columns: minmax(264px, 1fr) minmax(0, 540px); gap: var(--space-6) var(--space-12); }
+  .work > div > .text-link { margin-top: var(--space-2); }
+  .diagram img { display: block; width: 100%; height: auto; border: var(--border); border-radius: var(--radius); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease-out); }
+  .diagram:hover img { border-color: var(--color-main-700); }
+  .diagram:hover .text-link { color: var(--color-main-700); text-decoration-color: var(--color-main-700); }
+  .points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-12); }
+  .question { margin-top: var(--space-4); font: var(--font-weight-medium) 1.1875rem/1.6 var(--font-heading); text-wrap: balance; }
+  .question span { margin-right: var(--space-3); font: var(--font-weight-medium) var(--text-sm)/1 var(--font-body); color: var(--color-text-secondary); }
+  /* 答えは、もとになった紙や台帳から出る吹き出しにする */
+  .answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8) var(--space-12); margin: var(--space-6) 0 0; }
+  .answers dt { font-size: var(--text-sm); color: var(--color-text-secondary); }
+  .answers .answer { position: relative; margin: var(--space-2) 0 0; padding: var(--space-4) var(--space-6); border: 1.5px solid var(--color-text-primary); border-radius: 6px; background: var(--color-surface); font: var(--font-weight-bold) 1.375rem/1.5 var(--font-heading); text-wrap: balance; }
+  .answers .answer::after { content: ""; position: absolute; bottom: -8px; left: 28px; width: 14px; height: 14px; border: solid var(--color-text-primary); border-width: 0 1.5px 1.5px 0; background: var(--color-surface); transform: rotate(45deg); }
+  .answers > div:last-child .answer { color: var(--color-main-700); }
+  .answers .basis { display: flex; align-items: center; gap: var(--space-4); height: 72px; margin: 20px 0 0; font-size: var(--text-sm); color: var(--color-text-secondary); }
+  .basis :global(svg) { width: auto; height: 100%; }
+  /* 点線の矢印は、まだ作っていない通知 */
+  .idea { display: grid; grid-template-columns: 204px minmax(var(--space-12), 1fr) minmax(0, 340px); align-items: center; column-gap: var(--space-6); margin-top: var(--space-6); }
+  .wire { position: relative; border-top: 1.5px dashed var(--color-text-primary); }
+  .wire::after { content: ""; position: absolute; top: -6px; right: -2px; border: 5px solid transparent; border-left: 8px solid var(--color-text-primary); border-right: 0; }
+  .message { padding: var(--space-4) 20px; border: var(--border); border-radius: var(--radius); background: var(--color-surface); font-size: var(--text-sm); line-height: 1.8; }
+  .channel { padding-bottom: var(--space-2); border-bottom: var(--border); font-size: var(--text-xs); color: var(--color-text-secondary); }
+  .message-title { margin-top: var(--space-3); font-weight: var(--font-weight-bold); }
+  .message dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--space-4); margin: var(--space-1) 0 0; }
+  .message dl > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .message dt { color: var(--color-text-secondary); }
+  .message dd { margin: 0; }
+  figcaption { grid-column: -2; margin-top: var(--space-2); font-size: var(--text-xs); color: var(--color-text-secondary); }
+  .questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-12); margin-top: var(--space-4); }
+  .questions li { padding-block: var(--space-3); border-top: var(--border); text-wrap: balance; }
+  /* 「|」で折り返し位置を決めた文だけ、ほかの位置で切らない */
+  :is(.figure-title, .note-title, h3, .caption, .question, .answer, .basis):has(wbr) { word-break: keep-all; overflow-wrap: anywhere; }
+  :is(.note-title:not(:has(wbr)), .plain, .lead, .questions li, .message dd):lang(ja) { word-break: auto-phrase; }
+  @media (max-width: 1199px) {
+    .points { column-gap: var(--space-6); }
+    .answers .answer { font-size: 1.25rem; }
+  }
+  @media (max-width: 1023px) {
+    .story ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .memory .detail-tech { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-4); }
+  }
+  @media (max-width: 767px) {
+    .story ol, .work, .points, .answers, .questions { grid-template-columns: minmax(0, 1fr); }
+    .story :global(.picture), .points :global(.picture) { max-width: 300px; }
+    .memory { margin-top: var(--space-12); }
+    .memory .detail-tech { padding-block: var(--space-8); }
+    .idea { grid-template-columns: minmax(0, 1fr); }
+    .idea :global(.picture) { width: 204px; }
+    .wire { width: 0; height: 40px; margin: var(--space-2) 0 var(--space-3) 102px; border-top: 0; border-left: 1.5px dashed var(--color-text-primary); }
+    .wire::after { inset: auto auto -2px -6px; border: 5px solid transparent; border-top: 8px solid var(--color-text-primary); border-bottom: 0; }
+  }
+</style>

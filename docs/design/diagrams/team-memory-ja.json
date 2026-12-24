@@ -1,0 +1,297 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "ローカル構成",
+  "locale": "ja",
+  "output": "team-memory-ja.html",
+  "visual_preset": "editorial",
+  "feedback_links": false,
+  "quality_profile": "showcase",
+  "return": {
+   "href": "/library/team-memory/",
+   "label": "Team Memory に戻る"
+  }
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "components": [
+  {
+   "id": "claude",
+   "type": "frontend",
+   "label": "Claude Code",
+   "sublabel": "開発中のセッション",
+   "icon": "terminal",
+   "detail": "設定したリポジトリの中だけで動く。ほかのディレクトリではプラグインは動かない。"
+  },
+  {
+   "id": "hookStart",
+   "type": "backend",
+   "label": "開始フック",
+   "sublabel": "SessionStart",
+   "detail": "claude-sessionstart-hook.js。ツールの説明を渡し、コミット取り込みを起動し、コード調査をやり直すか判定する。"
+  },
+  {
+   "id": "hookPrompt",
+   "type": "backend",
+   "label": "質問フック",
+   "sublabel": "UserPromptSubmit",
+   "icon": "search",
+   "detail": "claude-hook.js。autoInject は recall で、質問のたびに検索する。セッションの最初のメッセージ、またはページ一覧が空のときは、コミット取り込みも起動する。"
+  },
+  {
+   "id": "hookStop",
+   "type": "backend",
+   "label": "終了フック",
+   "sublabel": "Stop",
+   "icon": "upload",
+   "detail": "claude-stop-hook.js。会話の記録を読み、増えた分を sessions API に同期する。"
+  },
+  {
+   "id": "mcp",
+   "type": "backend",
+   "label": "MCP サーバー",
+   "sublabel": "検索と書き込みのツール",
+   "icon": "tool",
+   "detail": "mcp-server.js。search_pages、read_page、reflect、ingest_document、capture_initiative、sync_status などのツールがある。"
+  },
+  {
+   "id": "deepen",
+   "type": "backend",
+   "label": "コミット取り込み",
+   "sublabel": "git 履歴、目標 300 件",
+   "icon": "sync",
+   "detail": "deepen.js。バックグラウンドで動く。1 回で未登録のコミットを最大 50 件取り込む。同じバンクで同時に動くのは 1 つだけ。"
+  },
+  {
+   "id": "survey",
+   "type": "backend",
+   "label": "コード調査",
+   "sublabel": "claude -p、既定は haiku",
+   "icon": "bot",
+   "detail": "survey-supervisor.js が監視する読み取り専用の Claude。専用の MCP サーバーから構成の説明を 4 件書き込む。"
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "API サーバー",
+   "sublabel": "localhost:8888",
+   "icon": "server",
+   "emphasis": true,
+   "detail": "記憶の保存と検索を受け付ける。Worker と同じプロセスで動く。"
+  },
+  {
+   "id": "worker",
+   "type": "backend",
+   "label": "Worker",
+   "sublabel": "3 枠、うち 1 枠は統合用",
+   "icon": "queue",
+   "detail": "データベースのタスクキューを定期的に確認する。タスクの流れは session_sync → batch_retain → retain → consolidation。統合は 1 回最大 100 件で、残りは自動で続きを登録する。"
+  },
+  {
+   "id": "models",
+   "type": "backend",
+   "label": "ローカルモデル",
+   "sublabel": "bge-m3、hs-rerank-1（CPU）",
+   "icon": "brain",
+   "detail": "BAAI/bge-m3 が 1024 次元のベクトルを作り、hs-rerank-1 が並べ替える。どちらもコンテナ内の CPU で動く。"
+  },
+  {
+   "id": "pg",
+   "type": "database",
+   "label": "PostgreSQL",
+   "sublabel": "記憶、ページ、タスクキュー",
+   "detail": "コンテナ内蔵の PostgreSQL 18.7。データは Docker ボリュームにあり、コンテナを作り直しても消えない。"
+  },
+  {
+   "id": "ui",
+   "type": "frontend",
+   "label": "管理画面",
+   "sublabel": "localhost:9999",
+   "icon": "eye",
+   "detail": "Next.js の Control Plane。ブラウザーでメモリバンクを確認、管理する。"
+  },
+  {
+   "id": "llm",
+   "type": "external",
+   "label": "ChatGPT",
+   "sublabel": "gpt-6-luna",
+   "icon": "ai",
+   "detail": "サーバー側で外部接続が必要なのはここだけ。"
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "WSL ローカル",
+   "wraps": [
+    "claude",
+    "hookStart",
+    "hookPrompt",
+    "hookStop",
+    "mcp",
+    "deepen",
+    "survey"
+   ]
+  },
+  {
+   "kind": "region",
+   "label": "Docker コンテナ",
+   "wraps": [
+    "api",
+    "worker",
+    "models",
+    "pg",
+    "ui"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "c1",
+   "from": "claude",
+   "to": "hookStart",
+   "label": "セッション開始"
+  },
+  {
+   "id": "c2",
+   "from": "claude",
+   "to": "hookPrompt",
+   "label": "質問のたび",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c3",
+   "from": "hookPrompt",
+   "to": "claude",
+   "label": "該当があれば渡す"
+  },
+  {
+   "id": "c4",
+   "from": "claude",
+   "to": "hookStop",
+   "label": "応答の終了時",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c5",
+   "from": "claude",
+   "to": "mcp",
+   "label": "必要なとき呼ぶ"
+  },
+  {
+   "id": "c6",
+   "from": "hookStart",
+   "to": "deepen",
+   "label": "起動",
+   "variant": "dashed"
+  },
+  {
+   "id": "c7",
+   "from": "hookStart",
+   "to": "survey",
+   "label": "20 コミット増えたら",
+   "variant": "dashed",
+   "detail": "前回の調査から 20 コミット以上増えたとき、または前回の調査で結果が残らなかったときに起動する。"
+  },
+  {
+   "id": "c8",
+   "from": "hookPrompt",
+   "to": "api",
+   "label": "recall、しきい値 0.55",
+   "variant": "emphasis",
+   "detail": "world 型の記憶だけを検索し、並べ替えのスコアが 0.55 未満のものは返さない。"
+  },
+  {
+   "id": "c9",
+   "from": "hookStop",
+   "to": "api",
+   "label": "会話を同期",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c10",
+   "from": "mcp",
+   "to": "api",
+   "label": "検索、書き込み"
+  },
+  {
+   "id": "c11",
+   "from": "deepen",
+   "to": "api",
+   "label": "1 回最大 50 件",
+   "variant": "dashed"
+  },
+  {
+   "id": "c12",
+   "from": "survey",
+   "to": "api",
+   "label": "説明を 4 件書き込む",
+   "variant": "dashed"
+  },
+  {
+   "id": "c13",
+   "from": "api",
+   "to": "models",
+   "label": "ベクトル化、並べ替え"
+  },
+  {
+   "id": "c14",
+   "from": "api",
+   "to": "pg",
+   "label": "検索、原文保存、登録",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c15",
+   "from": "worker",
+   "to": "pg",
+   "label": "タスク取得、記憶を保存",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c16",
+   "from": "worker",
+   "to": "models",
+   "label": "ベクトル化"
+  },
+  {
+   "id": "c17",
+   "from": "worker",
+   "to": "llm",
+   "label": "抽出、統合、ページ作成",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c18",
+   "from": "api",
+   "to": "llm",
+   "label": "reflect のみ"
+  },
+  {
+   "id": "c19",
+   "from": "ui",
+   "to": "api",
+   "label": "確認、管理"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "会話が記憶になるまで",
+   "items": [
+    "終了フックは送信するだけ。抽出と統合は Worker が後から進めるので、直前の会話はすぐには検索できない。",
+    "タスクキューはデータベースにあり、再起動しても続きから進む。"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "オフラインやサーバー停止のとき",
+   "items": [
+    "自動検索はローカルモデルだけで動く。抽出、統合、reflect は ChatGPT が必要で、オフラインでは止まる。",
+    "コンテナの起動前は、そのターンは記憶なしになり、コミット取り込みも失敗する。次のセッション開始を待つか、deepen.js を手動で実行する。"
+   ]
+  }
+ ]
+}
