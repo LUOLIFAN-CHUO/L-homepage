@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="416" viewBox="0 0 1200 416" role="img" aria-labelledby="title desc" lang="ja">
+  <title id="title">L-ibrary — LUO Lifan の作品集</title>
+  <desc id="desc">朱色の L- と、作品の表紙の挿絵 4 点。部屋の模型、タイプライター、チームの台帳、ビルのマニュアル。</desc>
+  <rect width="1200" height="416" fill="#EADFC8"/>
+  <g id="wordmark" fill="#1C1A17" font-family="'Shippori Mincho', 'Noto Serif CJK JP', serif">
+    <text x="60" y="246" font-size="224" font-weight="700" letter-spacing="-9" fill="#AE3419">L-</text>
+    <text x="282" y="216" font-size="96" font-weight="500" letter-spacing="-1">ibrary</text>
+  </g>
+  <g id="byline" font-family="'Shippori Mincho', 'Noto Serif CJK JP', serif" fill="#1C1A17">
+    <rect x="72" y="306" width="10" height="10" fill="#AE3419"/>
+    <text x="100" y="323" font-size="36" font-weight="700">LUO Lifan</text>
+    <path d="M304 311H418" stroke="#615949"/>
+    <text x="440" y="323" font-size="34" font-weight="500" letter-spacing="4">作品集</text>
+  </g>
+  <g id="works" style="isolation:auto">
+    <image x="598" y="14" width="291" height="194" href="../../../src/content/projects/l-home/cover.webp" style="mix-blend-mode:multiply"/>
+    <image x="900" y="14" width="276" height="184" href="../../../src/content/projects/ai-news-bot/cover.webp" style="mix-blend-mode:multiply"/>
+    <image x="598" y="214" width="285" height="190" href="../../../src/content/projects/team-memory/cover.webp" style="mix-blend-mode:multiply"/>
+    <image x="896" y="212" width="288" height="192" href="../../../src/content/projects/resident-portal/cover.webp" style="mix-blend-mode:multiply"/>
+  </g>
+</svg>
