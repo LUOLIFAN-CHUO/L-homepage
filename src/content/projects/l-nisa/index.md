@@ -3,6 +3,7 @@ schemaVersion: 1
 slug: l-nisa
 kind: project
 status: published
+unlisted: true
 cardLabel: { ja: 個人開発, en: Solo project, zh: 个人开发 }
 publishedOn: "2026-12-22"
 technologies: [Python, GitHub Actions, SVG]
