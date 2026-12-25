@@ -10,9 +10,9 @@ technologies: [Next.js, TypeScript, PostgreSQL, Claude]
 screenshot:
   src: ./cover.webp
   alt:
-    ja: 質問と回答の吹き出しの下で、虫眼鏡が建物のマニュアルの一節を拡大している
-    en: A magnifying glass highlights a passage in a building handbook beneath a question and answer
-    zh: 问答气泡下，放大镜标出了大楼手册中回答问题的原文
+    ja: 質問と回答の吹き出しの下で、虫眼鏡がオフィスビルのマニュアルの一節を拡大している
+    en: A magnifying glass highlights a passage in an office building handbook beneath a question and answer
+    zh: 问答气泡下，放大镜标出了写字楼手册中回答问题的原文
 gallery:
   - src: ./home.webp
     label: { ja: まずトップから探す, en: Start from the home page, zh: 先从主页找 }
