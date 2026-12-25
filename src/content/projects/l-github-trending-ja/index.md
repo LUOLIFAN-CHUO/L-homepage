@@ -29,19 +29,19 @@ gallery:
       zh: 在手机上上下滑动浏览仓库，点顶部的语言按钮即可切换译文。
 locales:
   ja:
-    name: L-github-trending-ja
+    name: L-GitTok
     tagline: 今日の GitHub Trending を、一枚ずつ読む。
     points:
       - { label: 詳細, text: "GitHub Trending を、3 言語のカードで読めるサイト。" }
       - { label: 表紙, text: リポジトリの概要と README の冒頭を、日本語・英語・中国語で読めます。 }
   en:
-    name: L-github-trending-ja
+    name: L-GitTok
     tagline: Today’s GitHub Trending, one card at a time.
     points:
       - { label: Detail, text: "GitHub Trending as cards you can read in three languages." }
       - { label: Cover, text: "Every morning, browse repository descriptions and README excerpts in Japanese, English or Chinese." }
   zh:
-    name: L-github-trending-ja
+    name: L-GitTok
     tagline: 今天 GitHub 上有什么好项目？
     points:
       - { label: 详情, text: "用三种语言的卡片阅读 GitHub 热榜。" }
