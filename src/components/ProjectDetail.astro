@@ -1,5 +1,6 @@
 ---
 import ProjectGallery from "./ProjectGallery.astro";
+import ResidentPortal from "./ResidentPortal.astro";
 import TeamMemory from "./TeamMemory.astro";
 import MarkedName from "./MarkedName.astro";
 import { bodySections, pagePath, screenshotWidths, type Language, type Project } from "../content/model.ts";
@@ -25,7 +26,7 @@ const file = (width: number) => `/media/${project.slug}-${width}.webp`;
     </div>
     <div class="detail-head rise">
       <h1 class="detail-title" data-id="S-03.E-03"><MarkedName name={name} /></h1>
-      <p class="detail-tagline" data-id="S-03.E-04">{project.gallery ? points[0].text : tagline}</p>
+      <p class="detail-tagline" data-id="S-03.E-04">{project.gallery && !project.figures ? points[0].text : tagline}</p>
       {project.figures && <p class="detail-lead">{points[0].text}</p>}
       <p class="detail-meta" data-id="S-03.E-02">{meta.join(" · ")}</p>
       {(demo || project.projectUrl) && <div class="detail-actions">
@@ -41,7 +42,9 @@ const file = (width: number) => `/media/${project.slug}-${width}.webp`;
         )}
       </div>}
     </div>
-    {project.figures === "team-memory" ? <TeamMemory body={project.body[language]} {language} /> : <div class="detail-stage">
+    {project.figures === "team-memory" && <TeamMemory body={project.body[language]} {language} />}
+    {project.figures === "resident-portal" && <ResidentPortal {project} {language} />}
+    {!project.figures && <div class="detail-stage">
       {project.gallery ? (
         <ProjectGallery slides={project.gallery} slug={project.slug} language={language} />
       ) : (

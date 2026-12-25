@@ -317,6 +317,43 @@ test("Team Memory explains itself with pictures and credits Hindsight in every l
   assert.deepEqual(await fieldsFor("unlisted: false"), ["projectUrl"]);
 });
 
+test("Resident Portal tells three people's problems with masked screens and a labelled diagram", async (t) => {
+  const { root } = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const path = "src/content/projects/resident-portal";
+  await cp(new URL("../../" + path, import.meta.url), join(root, path), { recursive: true });
+  const options = {
+    root, now: new Date("2026-12-26T03:00:00Z"),
+    loadBaseline: async () => ({ entries: [identity("fixture")] }),
+  };
+  assert.equal(await runSite("build", [], options), 0);
+  for (const [prefix, tagline, cover, people, masked, sample, diagram, brief, housing] of [
+    ["", "答えはマニュアルにある。", "オフィスビルのマニュアルをもとに", ["テナントの担当者", "管理会社の問い合わせ担当", "マニュアルの担当者"], "マニュアルの原文は伏せています。", "画面の多くはサンプルデータ", "流れを示す図です。", "課題の設定です。", /住まい|入居者/],
+    ["en/", "The answer is in the handbook.", "each office building’s handbook", ["Tenant staff", "Support staff at the management company", "Handbook editors"], "handbook text are masked.", "Most rows are sample data", "An illustration of the flow.", "come from the course brief.", /\bresidents?\b(?!-portal)/],
+    ["zh/", "手册里有答案，", "写字楼的手册", ["租户企业的员工", "管理公司的客服", "手册负责人"], "手册原文已遮盖。", "画面大部分是示例数据", "流程示意图。", "来自课题设定。", /住户/],
+  ] as const) {
+    const library = await readFile(join(root, "dist", prefix, "library/index.html"), "utf8");
+    const detail = await readFile(join(root, "dist", prefix, "library/resident-portal/index.html"), "utf8");
+    assert.ok(library.includes(cover), `${prefix}: ${cover}`);
+    // 遮った所、サンプルのデータ、図であること、困りごとが課題の設定であることを隠さない
+    for (const text of [tagline, ...people, masked, sample, diagram, brief]) assert.ok(detail.includes(text), `${prefix}: ${text}`);
+    for (const page of [library, detail]) assert.doesNotMatch(page, housing);
+    const screens = detail.split('data-id="S-03.E-05"')[1].split('data-id="S-03.E-20"')[0];
+    assert.equal(screens.match(/<img /g)?.length, 4);
+    for (const n of [1, 2, 3, 4]) assert.match(screens, new RegExp(`href="/media/resident-portal/${n}-\\d+\\.webp" target="_blank"`));
+    const flow = detail.split('data-id="S-03.E-20"')[1].split("</ol>")[0];
+    assert.equal(flow.match(/<svg class="picture"[^>]*aria-hidden="true"/g)?.length, 4);
+    assert.equal(flow.match(/<h3/g)?.length, 4);
+    assert.doesNotMatch(detail, /undefined|NaN|class="gallery"/);
+    // 折り返し位置の印「|」を画面に出さない
+    assert.doesNotMatch(detail.slice(detail.indexOf('data-id="S-03.E-05"'), detail.indexOf('data-id="S-03.E-08"')), /\|/);
+  }
+  const file = join(root, path, "index.md");
+  const text = await readFile(file, "utf8");
+  await writeFile(file, text.replace(/  - src: \.\/questions\.webp\n(?: {4}.*\n)+/, ""));
+  assert.deepEqual((await inspectContent(root, "2026-12-26")).diagnostics.map(({ field }) => field), ["figures"]);
+});
+
 test("local mode is preview-only and only stages the standalone L-home file when available", async (t) => {
   const base = await mkdtemp(join(tmpdir(), "l-ibrary-demo-"));
   t.after(() => rm(base, { recursive: true, force: true }));
@@ -363,18 +400,19 @@ test("Trending keeps both links and private case studies open from small cards i
       "en/": ["Internal bot web edition", "Solo project", "The app and source code are private"],
       "zh/": ["内部机器人网页版开发", "个人开发", "应用和源码不公开"],
     }[prefix]!;
-    for (const [slug, label, count] of [["ai-news-bot", bot, 2], ["resident-portal", portal, 3]] as const) {
+    for (const [slug, label] of [["ai-news-bot", bot], ["resident-portal", portal]] as const) {
       assert.ok(library.includes(`href="/${prefix}library/${slug}/"`));
       assert.ok(about.includes(`href="/${prefix}library/${slug}/"`));
       assert.ok(library.includes(`id="project-${slug}"`));
       assert.ok(library.split(`data-slug="${slug}"`)[1].split("</a>")[0].includes(label));
       const page = await readFile(join(dir, "library", slug, "index.html"), "utf8");
       assert.ok(page.includes(`href="/${prefix}library/#project-${slug}"`));
-      assert.equal(page.match(/<figure\b/g)?.length, count);
-      assert.ok(page.split("<figure")[0].includes(status));
+      assert.ok(page.split("/media/")[0].includes(status));
       assert.ok(page.includes(`href="/media/${slug}/1-`));
       assert.doesNotMatch(page, /data-id="S-03\.E-(09|12|13)"|\/demo\/|file:\/\//);
     }
+    // 図解の作品の小さなカードは、一言ではなく何のツールかを出す
+    assert.match(library.split('data-slug="resident-portal"')[1].split("</a>")[0], /オフィスビル|office building|写字楼/);
     const home = await readFile(join(dir, "index.html"), "utf8");
     assert.doesNotMatch(home, /AI News Bot|Resident Portal|l-homepage/i);
     assert.ok(home.includes(`href="/${prefix}library/#more"`));

@@ -1,8 +1,9 @@
 ---
-import MemoryPicture from "./MemoryPicture.astro";
 import Phrases from "./Phrases.astro";
+import Picture from "./Picture.astro";
 import { bodySections, type Language } from "../content/model.ts";
 import { externalTarget } from "../site/copy.ts";
+import { pictures } from "../site/memory-pictures.ts";
 import { hindsightUrl, teamMemory } from "../site/team-memory.ts";
 
 const { body, language } = Astro.props as { body: string; language: Language };
@@ -21,7 +22,7 @@ const answers = [{ ...example.before, source: "outdated" }, { ...example.after, 
     {story.scenes.map(({ name, text }, index) => (
       <li class:list={{ mine: scenes[index] === "align" }}>
         <p class="number">{index + 1}{scenes[index] === "align" && <b>{story.mine}</b>}</p>
-        <MemoryPicture name={scenes[index]} />
+        <Picture {...pictures[scenes[index]]} />
         <h3>{name}</h3>
         <p class="caption"><Phrases {text} /></p>
       </li>
@@ -55,7 +56,7 @@ const answers = [{ ...example.before, source: "outdated" }, { ...example.after, 
     <h2 class="note-title">{choices.title}</h2>
     <ul class="points">
       {choices.items.map(({ name, text }, index) => (
-        <li><MemoryPicture name={choicePictures[index]} /><h3><Phrases text={name} /></h3><p class="caption"><Phrases {text} /></p></li>
+        <li><Picture {...pictures[choicePictures[index]]} /><h3><Phrases text={name} /></h3><p class="caption"><Phrases {text} /></p></li>
       ))}
     </ul>
   </div>
@@ -69,7 +70,7 @@ const answers = [{ ...example.before, source: "outdated" }, { ...example.after, 
           <div>
             <dt>{label}</dt>
             <dd class="answer"><Phrases text={answer} /></dd>
-            <dd class="basis"><MemoryPicture name={source} /><span><Phrases text={basis} /></span></dd>
+            <dd class="basis"><Picture {...pictures[source]} /><span><Phrases text={basis} /></span></dd>
           </div>
         ))}
       </dl>
@@ -81,7 +82,7 @@ const answers = [{ ...example.before, source: "outdated" }, { ...example.after, 
       <p class="lead">{planLead}</p>
       {planText.map((paragraph) => <p class="plain">{paragraph}</p>)}
       <figure class="idea">
-        <MemoryPicture name="conflict" />
+        <Picture {...pictures.conflict} />
         <span class="wire" aria-hidden="true"></span>
         <div class="message">
           <p class="channel">{idea.channel}</p>

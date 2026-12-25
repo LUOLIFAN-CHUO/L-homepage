@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { isAlias, parseDocument, visit } from "yaml";
 import {
   bodySections, figureSets, identity, languages, localized, parseSections, pointRange, publicImagePattern, slugPattern, validPublishedOn,
-  type ArchiveCard, type Credential, type HistoryEntry, type Profile, type PublicImage, type Project, type ProjectIdentity, type ProjectPoint, type SiteContent,
+  type ArchiveCard, type Credential, type FigureSet, type HistoryEntry, type Profile, type PublicImage, type Project, type ProjectIdentity, type ProjectPoint, type SiteContent,
 } from "./model.ts";
 
 type Fields = Record<string, unknown>;
@@ -215,9 +215,9 @@ async function readProject(
     }
   }
   const figuresName = raw.figures === undefined ? undefined : v.string(raw.figures, "figures", "图解");
-  const figures = figureSets.find((name) => name === figuresName);
+  const figures = (Object.keys(figureSets) as FigureSet[]).find((name) => name === figuresName);
   if (figuresName && !figures) v.issue("figures", `没有名为 ${figuresName} 的图解。`);
-  else if (figures && slides.length) v.issue("figures", "图解和实机图集只能填写一项。");
+  else if (figures && slides.length !== figureSets[figures]) v.issue("figures", `图解 ${figures} 需要 ${figureSets[figures]} 张实机截图，当前为 ${slides.length} 张。`);
   const projectUrl = (slides.length || figuresName) && raw.projectUrl === undefined
     ? undefined : v.url(raw.projectUrl, "projectUrl", "项目链接");
   const liveUrl = raw.liveUrl === undefined ? undefined : v.url(raw.liveUrl, "liveUrl", "网站链接");

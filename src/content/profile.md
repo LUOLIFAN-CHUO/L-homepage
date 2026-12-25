@@ -28,7 +28,7 @@ history:
   - period: "2026.10"
     project: resident-portal
     locales:
-      ja: { title: SALT2 Bootcamp, text: 入居者向け AI チャット「Resident Portal」を設計・開発。 }
+      ja: { title: SALT2 Bootcamp, text: オフィスビルのテナント向け AI チャット「Resident Portal」を設計・開発。 }
       en: { title: SALT2 Bootcamp, text: Designed and built Resident Portal. }
       zh: { title: SALT2 Bootcamp, text: 设计并开发 Resident Portal。 }
   - period: "2026.08"

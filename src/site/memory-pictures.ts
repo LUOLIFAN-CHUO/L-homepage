@@ -12,7 +12,7 @@ const sign = (name: Sign, x: number, y: number, r: number) => ({
 })[name];
 const repeat = (count: number, draw: (i: number) => string) => Array.from({ length: count }, (_, i) => draw(i)).join("");
 const dot = (x: number, y: number, r = 4) => `<circle class="ink" cx="${x}" cy="${y}" r="${r}"/>`;
-const thread = (d: string, ends: [number, number][] = []) => `<g class="thread"><path d="${d}"/>${ends.map(([x, y]) => dot(x, y)).join("")}</g>`;
+export const thread = (d: string, ends: [number, number][] = []) => `<g class="thread"><path d="${d}"/>${ends.map(([x, y]) => dot(x, y)).join("")}</g>`;
 
 /** 個人のノート。A は輪で綴じ、B はゴムひもで留める */
 const notebook = (owner: "A" | "B", x: number, y: number, ...signs: Sign[]) => {
@@ -27,7 +27,7 @@ const notebook = (owner: "A" | "B", x: number, y: number, ...signs: Sign[]) => {
   </g>`;
 };
 /** 角を折った紙 */
-const sheet = (x: number, y: number, inner: string, { turn = 0, old = false, size = 1 } = {}) => `<g transform="translate(${x} ${y}) scale(${size}) rotate(${turn} 24 31)"${old ? ' class="old"' : ""}>
+export const sheet = (x: number, y: number, inner: string, { turn = 0, old = false, size = 1 } = {}) => `<g transform="translate(${x} ${y}) scale(${size}) rotate(${turn} 24 31)"${old ? ' class="old"' : ""}>
     <path class="paper" d="M0 0H36L48 12V62H0Z"/><path d="M36 0V12H48"/>${inner}
   </g>`;
 const written = (name: Sign) => sign(name, 24, 25, 9) + '<path d="M10 44H38M10 51H30"/>';
@@ -83,4 +83,3 @@ export const pictures = {
   outdated: { box: "-4 -4 60 72", body: sheet(2, 1, written("circle"), { old: true, turn: -5 }) },
   updated: { box: "-12 -2 156 74", body: ledger(0, 0, "triangle") },
 };
-export type PictureName = keyof typeof pictures;

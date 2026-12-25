@@ -69,8 +69,8 @@ Markdown の YAML frontmatter は下表の欄を持ち、本文は `# ja` → `#
 | projectUrl | string | gallery か figures があるときだけ省略可・不可 | §2 の URL 共通規則。原型の「ソースを見る」に対応するプロジェクトのソース URL | R-03-5 / R-10-9 |
 | liveUrl | string | 省略可・不可 | 登録したときだけ URL 共通規則。動いている実物の URL。展示と S-03 の「サイトを開く」に使う。到達できるかは検査しない | ADR-018 |
 | technologies | array<string> | 必須・不可 | 1 要素以上、各要素は空でない。登録順で表示。言語により複製しない | R-10-9 |
-| gallery | array<object> | 省略可・不可 | 1 枚以上。各 src は screenshot.src と同じ規則。label と caption は三語の非空文字列。指定時は screenshot を表紙に使い、要点の 1 件目の text を詳細の導入、2 件目を展示の説明に使う | ADR-019 |
-| figures | enum | 省略可・不可 | `team-memory` のみ。gallery との併用は不可。指定時は screenshot を表紙に使い、詳細に専用の図解を表示する。要点の使い方は gallery と同じで、1 件目はページの説明にも使う | ADR-022 |
+| gallery | array<object> | 省略可・不可 | 1 枚以上。各 src は screenshot.src と同じ規則。label と caption は三語の非空文字列。指定時は screenshot を表紙に使い、要点の 1 件目の text を詳細の導入、2 件目を展示の説明に使う。figures と併用すると、詳細の並べ方は専用の部品が決め、label を画面の見出しに、caption をその文に使う。caption の「\|」は折り返してよい位置で、画面には出ない | ADR-019 / ADR-023 |
+| figures | enum | 省略可・不可 | `team-memory` か `resident-portal`。gallery の枚数は順に 0 枚、4 枚と決まっていて、違えば `figures` の誤り。指定時は screenshot を表紙に使い、詳細を専用の部品で表示する。詳細の導入は一言と要点の 1 件目で、1 件目はページの説明にも使う。2 件目は展示と小さなカードの説明に使う | ADR-022 / ADR-023 |
 | screenshot | object | 必須・不可 | src と alt を持つ。mobileSrc は任意。以下の 3 行 | R-10-9 / N-04 |
 | screenshot.src | string | 必須・不可 | 同じ項目フォルダにある PNG / JPEG / WebP の相対パス。通常ファイルで画像として読めること。外部 URL、絶対パス、フォルダ外への移動、symlink は不可 | R-10-9 |
 | screenshot.mobileSrc | string | 省略可・不可 | スマホ画面のスクリーンショット。書くなら src と同じ制約。S-02 の展示で主のスクリーンショットに重ねる飾りで、代替テキストは持たない | R-10-9 / R-02-7 |

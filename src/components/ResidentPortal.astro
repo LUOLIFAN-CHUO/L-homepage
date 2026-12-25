@@ -1,0 +1,120 @@
+---
+import Phrases from "./Phrases.astro";
+import Picture from "./Picture.astro";
+import { bodySections, screenshotWidths, type Language, type Project } from "../content/model.ts";
+import { copy } from "../site/copy.ts";
+import { portalPictures } from "../site/portal-pictures.ts";
+import { residentPortal } from "../site/resident-portal.ts";
+
+const { project, language } = Astro.props as { project: Project; language: Language };
+const { tenant, support, editor } = residentPortal[language];
+// 先頭の 3 枚はスマホの画面、最後の 1 枚は管理画面の質問ログ（枚数は内容の検査で確かめる）
+const screens = project.gallery!.map((slide, index) => {
+  const widths = screenshotWidths(slide.width);
+  const file = (width: number) => `/media/${project.slug}/${index + 1}-${width}.webp`;
+  return {
+    label: slide.label[language], caption: slide.caption[language],
+    href: file(widths[widths.length - 1]),
+    image: { src: file(widths[0]), srcset: widths.map((width) => `${file(width)} ${width}w`).join(", "), width: slide.width, height: slide.height },
+  };
+});
+const phones = screens.slice(0, 3);
+const log = screens[3];
+/** 質問ログの写しで、AI が答えなかった行の「状態」の位置（画像の高さに対する %） */
+const unanswered = [37.5, 62.7, 75.3];
+const steps = ["upload", "read", "draft", "publish"] as const;
+const enlarge = (label: string) => `${label} · ${copy[language].enlarge}`;
+---
+<div data-id="S-03.E-05">
+  <section class="person">
+    <h2><span class="who">{tenant.who}</span><span class="pain"><Phrases text={tenant.pain} /></span></h2>
+    <ol class="phones">
+      {phones.map(({ label, caption, href, image }) => (
+        <li>
+          <a href={href} target="_blank" rel="noopener noreferrer" aria-label={enlarge(label)}>
+            <img {...image} sizes="291px" alt={label} decoding="async" />
+          </a>
+          <h3>{label}</h3>
+          <p class="caption"><Phrases text={caption} /></p>
+        </li>
+      ))}
+    </ol>
+    <p class="small">{tenant.note}</p>
+  </section>
+  <section class="person rise">
+    <h2><span class="who">{support.who}</span><span class="pain"><Phrases text={support.pain} /></span></h2>
+    <p class="text">{support.text}</p>
+    <div class="log">
+      <a href={log.href} target="_blank" rel="noopener noreferrer" aria-label={enlarge(log.label)}>
+        <img {...log.image} sizes="(max-width: 767px) 860px, min(calc(100vw - 96px), 1088px)" alt={log.label} loading="lazy" decoding="async" />
+        {unanswered.map((top) => <i style={`top:${top}%`} />)}
+      </a>
+    </div>
+    <p class="small">{log.caption}</p>
+  </section>
+</div>
+<section class="person rise" data-id="S-03.E-20">
+  <h2><span class="who">{editor.who}</span><span class="pain"><Phrases text={editor.pain} /></span></h2>
+  <p class="text">{editor.text}</p>
+  <ol class="flow">
+    {editor.steps.map(({ name, text }, index) => (
+      <li>
+        <p class="number">{index + 1}</p>
+        <Picture {...portalPictures[steps[index]]} />
+        <h3>{name}</h3>
+        <p class="caption"><Phrases {text} /></p>
+      </li>
+    ))}
+  </ol>
+  <p class="small">{editor.note}</p>
+</section>
+<div class="notes" data-id="S-03.E-06">
+  {bodySections(project.body[language]).map(({ heading, paragraphs }) => (
+    <div class="detail-tech rise">
+      <h2 class="note-title">{heading}</h2>
+      <div>{paragraphs.map((paragraph) => <p class="plain">{paragraph}</p>)}</div>
+    </div>
+  ))}
+</div>
+
+<style>
+  /* 1 人につき 1 区画。上に「誰の、何の困りごとか」、下に画面か絵を置く */
+  .person { padding-block: var(--space-12) var(--space-16); border-top: var(--border); line-break: strict; }
+  .person h2 { font: inherit; }
+  .who, .pain { display: block; }
+  .who { font-size: var(--text-sm); font-weight: var(--font-weight-bold); line-height: 1.6; color: var(--color-main-700); }
+  .pain { margin-top: var(--space-2); font: var(--font-weight-bold) var(--text-lg)/1.5 var(--font-heading); letter-spacing: .02em; text-wrap: balance; }
+  .text { max-width: 52em; margin-top: var(--space-3); font-size: 1rem; line-height: 1.8; text-wrap: pretty; }
+  h3 { margin-top: var(--space-4); font: var(--font-weight-bold) 1.125rem/1.6 var(--font-heading); letter-spacing: .02em; text-wrap: balance; }
+  .caption { margin-top: var(--space-1); font-size: var(--text-sm); line-height: 1.7; text-wrap: balance; }
+  .small { margin-top: var(--space-6); font-size: var(--text-xs); line-height: 1.7; color: var(--color-text-secondary); text-wrap: pretty; }
+  .person a { display: block; cursor: zoom-in; }
+  .person img { display: block; width: 100%; height: auto; border: var(--border); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease-out); }
+  .person a:hover img { border-color: var(--color-main-700); }
+  .phones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-16); max-width: 1000px; margin-top: var(--space-8); }
+  .log { margin-top: var(--space-8); }
+  .log a { position: relative; }
+  .log i { position: absolute; left: 69.6%; width: 12.6%; height: 10.4%; border: 2px solid var(--color-main-500); border-radius: 3px; pointer-events: none; }
+  .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-8) var(--space-6); margin-top: var(--space-8); }
+  .flow :global(.picture) { max-width: 300px; }
+  .number { margin-bottom: var(--space-2); font: var(--font-weight-bold) 1.0625rem/1.5 var(--font-heading); color: var(--color-text-secondary); }
+  .notes { font-size: 1rem; line-height: 1.8; line-break: strict; }
+  .notes .detail-tech:first-child { margin-top: 0; }
+  .plain { text-wrap: pretty; }
+  /* 「|」で折り返し位置を決めた文だけ、ほかの位置で切らない */
+  :is(.pain, .caption):has(wbr) { word-break: keep-all; overflow-wrap: anywhere; }
+  :is(h3, .text, .small, .plain):lang(ja) { word-break: auto-phrase; }
+  @media (max-width: 1023px) {
+    .phones { gap: var(--space-8); }
+    .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 767px) {
+    .person { padding-block: var(--space-8) var(--space-12); }
+    .pain { font-size: 1.375rem; }
+    .phones, .flow { grid-template-columns: minmax(0, 1fr); }
+    .phones a { max-width: 280px; }
+    /* 縮めると表の文字が読めないので、横に送って見る */
+    .log { margin-right: calc(var(--page-pad) * -1); overflow-x: auto; }
+    .log a { width: 860px; }
+  }
+</style>

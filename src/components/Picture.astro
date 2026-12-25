@@ -1,9 +1,6 @@
 ---
-import { pictures, type PictureName } from "../site/memory-pictures.ts";
-
 // 絵が伝えることは、隣の文にも書く。読み上げでは絵を飛ばす
-const { name } = Astro.props as { name: PictureName };
-const { box, body } = pictures[name];
+const { box, body } = Astro.props as { box: string; body: string };
 ---
 <svg class="picture" viewBox={box} aria-hidden="true" set:html={body} />
 
@@ -16,5 +13,7 @@ const { box, body } = pictures[name];
   .picture :global(.old .paper), .picture :global(.old .ink) { fill: var(--color-background); }
   .picture :global(.thread) { stroke: var(--color-main-500); stroke-width: 2.5; }
   .picture :global(.thread .ink), .picture :global(.ribbon) { fill: var(--color-main-500); stroke: none; }
+  .picture :global(.faded) { fill: var(--color-text-meta); stroke: none; }
   .picture :global(text) { fill: var(--color-text-primary); stroke: none; font: var(--font-weight-bold) 15px var(--font-heading); text-anchor: middle; }
+  .picture :global(.inverse) { fill: var(--color-surface); font-size: 12px; }
 </style>

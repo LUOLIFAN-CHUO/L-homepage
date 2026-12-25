@@ -9,7 +9,10 @@ const { project, language, order, elementId } = Astro.props as {
 const linked = "urls" in project;
 const Card = linked ? "a" : "article";
 const link = linked ? { id: `project-${project.slug}`, href: project.urls[language], "data-f": "F-03", "data-slug": project.slug, "data-item": true } : {};
-const { name, tagline } = linked ? project.locales[language] : { name: project.name, tagline: project.body[language] };
+const name = linked ? project.locales[language].name : project.name;
+// 図解の作品は一言だけでは何のツールか伝わらないので、一言の代わりに展示と同じ説明を出す
+const summary = !linked ? project.body[language]
+  : project.figures ? project.locales[language].points[1].text : project.locales[language].tagline;
 const shot = linked ? project.screenshot : project.cover;
 const image = linked ? `/media/${project.slug}-${screenshotWidths(shot.width)[0]}.webp` : `/archives/${project.slug}.webp`;
 ---
@@ -25,6 +28,6 @@ const image = linked ? `/media/${project.slug}-${screenshotWidths(shot.width)[0]
       <span class="kind-tag">{linked ? project.cardLabel?.[language] ?? copy[language].project : project.label}</span>
     </span>
     <span class="item-name mini-name"><MarkedName name={name} />{linked && <span aria-hidden="true"> →</span>}</span>
-    <span class="mini-tagline">{tagline}</span>
+    <span class="mini-tagline">{summary}</span>
   </Card>
 </li>

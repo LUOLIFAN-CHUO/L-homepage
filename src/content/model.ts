@@ -11,8 +11,9 @@ export interface ProjectIdentity {
   urls: Localized<string>;
 }
 
-/** 実画面の代わりに図解で見せる作品。値ごとに専用の部品がある */
-export const figureSets = ["team-memory"] as const;
+/** 専用の部品で見せる作品。値は、その部品が使う実画面（gallery）の枚数 */
+export const figureSets = { "team-memory": 0, "resident-portal": 4 } as const;
+export type FigureSet = keyof typeof figureSets;
 
 export interface ProjectPoint {
   label: string;
@@ -27,15 +28,15 @@ export interface Project extends ProjectIdentity {
   projectUrl?: string;
   /** 本機プレビューでのみ付ける。コンテンツからパスは受け取らない */
   localDemoUrl?: string;
-  /** 指定時は screenshot を一覧の挿絵として使い、詳細に実画面を並べる */
+  /** 指定時は screenshot を一覧の挿絵として使い、詳細に実画面を並べる。figures と併用すると、専用の部品が並べ方を決める */
   gallery?: {
     label: Localized<string>;
     caption: Localized<string>;
     width: number;
     height: number;
   }[];
-  /** 指定時も screenshot を一覧の挿絵として使い、詳細に図解を置く。gallery とは併用しない */
-  figures?: typeof figureSets[number];
+  /** 指定時も screenshot を一覧の挿絵として使い、詳細に専用の部品を置く。gallery の枚数は figureSets に合わせる */
+  figures?: FigureSet;
   /** 動いている実物の URL（任意）。あると展示と詳細に「サイトを開く」が出る */
   liveUrl?: string;
   technologies: string[];

@@ -1,7 +1,8 @@
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { SiteContent } from "../src/content/model.ts";
+import type { FigureSet, SiteContent } from "../src/content/model.ts";
 import { copy } from "../src/site/copy.ts";
+import { residentPortal } from "../src/site/resident-portal.ts";
 import { teamMemory } from "../src/site/team-memory.ts";
 
 const families = [
@@ -9,8 +10,10 @@ const families = [
   { name: "zen-kaku-gothic-new", weights: [400, 500, 700] },
 ];
 
+const figureCopy: Record<FigureSet, unknown> = { "team-memory": teamMemory, "resident-portal": residentPortal };
+
 function siteCharacters(content: SiteContent): number[] {
-  const figures = content.projects.some((project) => project.figures) ? JSON.stringify(teamMemory) : "";
+  const figures = JSON.stringify(content.projects.map((project) => project.figures && figureCopy[project.figures]));
   const text = JSON.stringify(content) + JSON.stringify(copy) + figures + "日本語中文©—←→↗’";
   const points = new Set(Array.from(text, (character) => character.codePointAt(0)!));
   for (let point = 32; point <= 126; point++) points.add(point);
