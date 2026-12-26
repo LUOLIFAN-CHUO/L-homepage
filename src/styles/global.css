@@ -174,7 +174,10 @@ a { color: inherit; text-decoration: none; }
 .mark-giant { font-size: var(--g); font-weight: var(--font-weight-bold); color: var(--color-main-500); letter-spacing: -.04em; margin-left: -.05em; }
 /* 語尾の文字だけを縮め、行の高さとハイフンの位置は変えない */
 .mark-word { flex: 1; min-width: 0; position: relative; bottom: calc(var(--g) * var(--hyphen, .235) - .23em * var(--fit, 1)); margin-left: calc(var(--g) * .03); font-size: calc(var(--g) * .37); line-height: 1; }
-.mark-slot { display: inline-block; font-size: calc(1em * var(--fit, 1)); font-weight: var(--font-weight-medium); color: var(--color-text-primary); letter-spacing: -.01em; white-space: nowrap; }
+.mark-slot { display: inline-block; font-size: calc(1em * var(--fit, 1)); font-weight: var(--font-weight-medium); color: var(--color-text-primary); letter-spacing: -.01em; white-space: nowrap; position: relative; }
+/* 語尾を組み替えるあいだの、落ちてくる 1 字ずつと、消えていく前の語 */
+.slot-letter { display: inline-block; }
+.slot-leaving { position: absolute; left: 0; top: 0; }
 @media (max-width: 767px) { .mark-line { --g: 30vw; max-width: none; } }
 
 /* 細い線で引いた「L-」の図面 */
@@ -182,6 +185,12 @@ a { color: inherit; text-decoration: none; }
 .art-faint line, .art-dim line { stroke: var(--color-text-primary); stroke-width: .8; opacity: .42; }
 .art-wash .wash { fill: var(--color-text-primary); opacity: .07; }
 .art-wash .wash-top { opacity: .025; }
+/* 近づくとハイフンの塊が脚から浮き、朱の寸法線がその高さを測る（src/site/drawing.ts） */
+.entry-art .face { fill: var(--color-background); }
+.lift-guide line, .lift-dim line { stroke: var(--color-main-500); stroke-width: 1; stroke-linecap: round; }
+.lift-guide line { stroke-dasharray: 3 3.5; stroke-linecap: butt; }
+.lift-dim { opacity: 0; }
+.lift-number { fill: var(--color-main-700); font: var(--font-weight-bold) 15px/1 var(--font-heading); font-variant-numeric: tabular-nums; }
 /* 最初の出場のときだけ、線を引いていく（L → ハイフン → 台と地面） */
 .is-entering .entry-art :is(.art-line, .art-dim, .art-faint) { stroke-dasharray: 1; animation: draw var(--duration-flow) var(--ease-flow) both; }
 .is-entering .entry-art .ln-b { animation-delay: 60ms; }
@@ -224,6 +233,9 @@ a { color: inherit; text-decoration: none; }
 ::view-transition-old(vt-header) { display: none; }
 ::view-transition-new(vt-header) { animation: none; }
 ::view-transition-group(vt-item-title) { animation-duration: var(--duration-flow); animation-timing-function: var(--ease-flow); }
+/* 前の画面の文字をすぐ消し、見出しがその場所から大きさを変えて収まる（同じ名前を二重に見せない） */
+::view-transition-old(vt-item-title) { animation: vt-out 50ms linear both; }
+::view-transition-new(vt-item-title) { animation: vt-fade 110ms var(--ease-out) 45ms both; height: 100%; object-fit: contain; object-position: left bottom; }
 /* 相手の画面に同じ項目が無いときは、ほかの内容と同じように出入りする */
 ::view-transition-old(vt-item-title):only-child { animation: vt-out 140ms var(--ease-exit) both; }
 ::view-transition-new(vt-item-title):only-child { animation: vt-in 260ms var(--ease-out) 60ms both; }
@@ -242,6 +254,8 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
 .entry-art svg { display: block; width: 100%; height: auto; }
 .entry .container { width: 100%; }
 .entry-hero { position: relative; padding-block: var(--space-8); }
+/* 猫の分だけ棚が下がる。高さ 800px でも最新の見出しが見えるように、上下の余白を詰める（AC-01-1） */
+@media (min-width: 768px) { .entry-hero:has(.cat) { padding-block: var(--space-6); } }
 .entry-id { max-width: 30em; margin-top: var(--space-6); }
 .entry-who, .about-role { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-4); }
 .entry-name, .about-name { font: var(--font-weight-bold) clamp(1.5rem, 2.4vw, 2rem)/1.4 var(--font-heading); letter-spacing: 0; color: var(--color-text-primary); }
@@ -250,7 +264,9 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
 
 /* 棚: 主ボタンの代わりに、行き先を 2 冊の本の背で示す。1 冊目は墨色の布装、2 冊目は生成りの紙 */
 .shelf { display: inline-grid; margin-top: var(--space-8); }
-.shelf-books { display: flex; align-items: flex-end; gap: 3px; padding-inline: var(--space-4) var(--space-16); }
+/* 猫が乗る分だけ、説明の文との間を空ける */
+.shelf:has(.cat) { margin-top: 62px; }
+.shelf-books { position: relative; display: flex; align-items: flex-end; gap: 3px; padding-inline: var(--space-4) var(--space-16); }
 .shelf-board { height: 10px; border: 1px solid var(--color-text-primary); background: var(--color-sunken); border-radius: 1px; }
 /* 本の下の線は棚板の上の線に重ねる。引き出すと本の底が見え、1 冊の物になる */
 .book { position: relative; display: flex; flex-direction: column; align-items: center; width: 56px; height: 232px; margin-bottom: -1px;
@@ -285,14 +301,77 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
 .book-lean { width: 26px; height: 168px; margin-left: 28px; margin-bottom: -1px; border: 1px solid var(--color-text-primary); border-radius: 3px 3px 0 0;
   transform-origin: 0 100%; rotate: -11deg; opacity: .5; transition: rotate var(--duration-settle) var(--ease-settle); }
 .shelf-books:has(.book:not(.is-main):is(:hover, :focus-visible)) .book-lean { rotate: -13deg; transition-delay: 80ms; transition-duration: var(--duration-lift); transition-timing-function: var(--ease-out); }
+/* 空白の本: 触れると背に作品名が刷られ、大きな「L-」の続きも同じ名前になる（src/site/entry.ts） */
+.blank { position: relative; display: block; width: 26px; height: 168px; margin-left: 28px; margin-bottom: -1px; -webkit-tap-highlight-color: transparent; }
+/* 当たり判定は動かない外側に置く。本が動いても指から逃げない */
+.blank::after { content: ""; position: absolute; inset: -16px -34px 0 -26px; }
+.blank .book-lean { position: relative; display: block; width: 100%; height: 100%; margin: 0; opacity: 1; background: var(--color-background); border-color: color-mix(in srgb, var(--color-text-primary) 55%, var(--color-background));
+  transition: translate var(--duration-settle) var(--ease-settle), rotate var(--duration-settle) var(--ease-settle), background var(--duration-snap) var(--ease-out), border-color var(--duration-snap) var(--ease-out); }
+.blank .book-headband { left: 4px; right: 4px; }
+.blank-name { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; font: var(--font-weight-bold) 17px/1 var(--font-heading); letter-spacing: .04em; white-space: nowrap; color: var(--color-text-primary);
+  clip-path: inset(0 0 100% 0); transition: clip-path 140ms var(--ease-exit); }
+.blank.is-on .book-lean { translate: 0 -14px; rotate: -4deg; background: var(--color-surface); border-color: var(--color-text-primary); transition-duration: var(--duration-lift), var(--duration-lift), var(--duration-fast), var(--duration-fast); transition-timing-function: var(--ease-out); transition-delay: 0ms; }
+.blank.is-on .book-headband { height: 6px; transition-duration: var(--duration-lift); transition-timing-function: var(--ease-out); }
+/* 名前は天から地へ、箔を押すように現れる */
+.blank.is-on .blank-name { clip-path: inset(0); transition: clip-path 360ms var(--ease-out) 80ms; }
+.blank:focus-visible { outline: none; }
+.blank:focus-visible .book-lean { outline: 2px solid var(--color-main-700); outline-offset: 4px; }
+.blank.is-on:active .book-lean { translate: 0 -9px; rotate: -3deg; transition-duration: var(--duration-press); }
+
+/* 猫: 2 冊の天に腹ばいで乗る。本が引き出されると、乗っている側が一緒に持ち上がる（形は Cat.astro、動きは src/site/cat.ts） */
+.cat { position: absolute; left: var(--space-4); bottom: 231px; z-index: 2; width: 122px; height: 70px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cat::after { content: ""; position: absolute; inset: -6px -14px 0 -8px; }
+.cat svg { position: relative; z-index: 1; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cat :is(.cat-ride, .cat-tail, .cat-lean, .cat-head, .cat-eye) { transform-box: view-box; }
+.cat-ride { transform-origin: 118px 30px; transition: rotate var(--duration-settle) var(--ease-settle), translate var(--duration-settle) var(--ease-settle); }
+.shelf-books:has(.book.is-main:is(:hover, :focus-visible)) .cat-ride { rotate: 7deg; transition-duration: var(--duration-lift); transition-timing-function: var(--ease-out); }
+.shelf-books:has(.book:not(.is-main):is(:hover, :focus-visible)) .cat-ride { translate: 0 -7px; rotate: -3deg; transition-duration: var(--duration-lift); transition-timing-function: var(--ease-out); }
+.cat-tail { transform-origin: 113px 21px; }
+.cat-lean { transform-origin: 100px 30px; }
+.cat-head { transform-origin: 28px 2px; transition: translate 420ms var(--ease-settle); }
+.cat .ink { fill: var(--color-text-primary); }
+.cat .shu { fill: var(--color-main-500); }
+.cat .paper { fill: var(--color-surface); }
+.cat-contour { fill: none; stroke: var(--color-text-primary); stroke-width: 1.5; stroke-linejoin: round; }
+.cat-haunch { fill: none; stroke: var(--color-text-primary); stroke-width: 1.2; stroke-linecap: round; opacity: .7; }
+/* 尾と前足は、太い線の上に細い線を重ねて縁取る */
+:is(.cat-tail, .cat-paws) path { fill: none; stroke: var(--color-surface); stroke-linecap: round; }
+.cat-tail path { stroke-width: 6.2; }
+.cat-tail :is(.edge, .tip) { stroke: var(--color-text-primary); stroke-width: 9.2; }
+.cat-paws path { stroke-width: 10; }
+.cat-paws .edge { stroke: var(--color-text-primary); stroke-width: 13; }
+.cat-paws .toe { stroke: var(--color-text-primary); stroke-width: 1; opacity: .7; }
+.cat-collar { fill: none; stroke: var(--color-main-500); stroke-width: 4; stroke-linecap: round; }
+.cat :is(.cat-bell, .cat-ear, .cat-nose) { fill: var(--color-main-300); }
+.cat-mouth { fill: none; stroke: var(--color-text-primary); stroke-width: 1.1; stroke-linecap: round; }
+.cat-whisker { stroke: var(--color-text-primary); stroke-width: .9; stroke-linecap: round; }
+.cat-eye.is-left { transform-origin: 42.5px 35.5px; }
+.cat-eye.is-right { transform-origin: 61.5px 35.5px; }
+.cat-eye { transition: scale 260ms var(--ease-settle); }
+.cat-eye .white { fill: var(--color-surface); stroke: var(--color-text-primary); stroke-width: 1.3; }
+.cat-pupil ellipse { fill: var(--color-text-primary); }
+.cat-pupil .glint { fill: var(--color-surface); }
+.cat-lid { fill: none; stroke: var(--color-text-primary); stroke-width: 1.8; stroke-linecap: round; opacity: 0; }
+/* 眠る: 目を細めてから弧にし、頭を少し下げる */
+.cat.is-asleep .cat-eye { scale: 1 .1; visibility: hidden; transition: scale 300ms var(--ease-settle), visibility 0s 300ms; }
+.cat.is-asleep .cat-lid { opacity: 1; transition: opacity 0s 300ms; }
+.cat.is-asleep .cat-head { translate: 0 2px; transition-delay: 300ms; }
+/* キーボードで選んだときは、四角い枠の代わりに、猫の形に沿って朱で縁取る */
+.cat:focus-visible { outline: none; }
+.cat-ring { fill: none; stroke: var(--color-main-700); stroke-width: 9; stroke-linejoin: round; opacity: 0; }
+.cat:focus-visible .cat-ring { opacity: 1; }
 /* 取り出す: 押した本は上へ抜けて消え、次の画面に替わる（motion.ts が画面の切り替えでこの名前を付ける） */
 ::view-transition-old(vt-book) { animation: book-take 240ms var(--ease-exit) both; }
 @keyframes book-take { to { translate: 0 -64px; rotate: -3deg; opacity: 0; } }
-/* 最初の出場: 右の図面を引き終わるころ、本が 1 冊ずつ棚に置かれ、最後に 3 冊目が倒れてもたれる */
+/* 最初の出場: 右の図面を引き終わるころ、本が 1 冊ずつ棚に置かれ、3 冊目が倒れてもたれ、最後に猫が乗る */
 .is-entering .book { animation: book-shelve 460ms var(--ease-flow) both; animation-delay: 500ms; }
 .is-entering .book:not(.is-main) { animation-delay: 570ms; }
 .is-entering .book-lean { animation: book-tip 420ms var(--ease-snap) 760ms both; }
 @keyframes book-shelve { from { translate: 0 -24px; opacity: 0; } }
+.is-entering .blank .book-lean { animation-name: blank-tip; }
+.is-entering .cat { animation: cat-land 340ms var(--ease-flow) 900ms both; }
+@keyframes cat-land { from { opacity: 0; translate: 0 -16px; } }
+@keyframes blank-tip { 0% { rotate: 0deg; opacity: 0; } 30% { opacity: 1; } 100% { rotate: -11deg; } }
 @keyframes book-tip { 0% { rotate: 0deg; opacity: 0; } 30% { opacity: .5; } 100% { rotate: -11deg; } }
 .entry-latest { padding-bottom: var(--space-8); }
 .entry-more { display: flex; width: fit-content; margin: var(--space-4) 0 0 auto; }
@@ -305,6 +384,8 @@ html[data-vt="lang"]::view-transition-new(root) { animation: vt-fade var(--durat
   .entry-hero { padding-block: var(--space-4) var(--space-8); }
   .entry-id { margin-top: var(--space-4); }
   .shelf { margin-top: var(--space-6); }
+  .shelf:has(.cat) { margin-top: 56px; }
+  .cat { left: var(--space-3); }
   .shelf-books { padding-inline: var(--space-3) var(--space-12); }
 }
 
@@ -523,6 +604,7 @@ a.mini-card:active .mini-name { color: var(--color-main-900); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .blank.is-on .book-lean { translate: none; rotate: -11deg; }
 }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }

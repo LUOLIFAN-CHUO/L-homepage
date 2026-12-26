@@ -4,7 +4,7 @@ export const copy = {
   ja: {
     contact: "連絡先", home: "ホーム", mail: "メール", library: "ポートフォリオ", about: "履歴",
     entry: "手がけたアプリと開発の工夫を紹介します。",
-    browse: "プロジェクト一覧を見る", readAbout: "履歴と資格を見る", latest: "最近のプロジェクト",
+    browse: "プロジェクト一覧を見る", readAbout: "履歴と資格を見る", latest: "最近のプロジェクト", nextWork: "次の作品を見せる",
     career: "履歴と資格", history: "履歴", credentials: "資格・受賞", certificate: "表彰状を見る",
     empty: "公開中のプロジェクトはありません。", count: (n: number) => `全 ${n} 件`,
     screens: "画面例", enlarge: "画像を拡大する", viewScreens: "詳細と画面を見る", demo: "ローカルデモを開く",
@@ -16,7 +16,7 @@ export const copy = {
   en: {
     contact: "Contact", home: "Home", mail: "Email", library: "Portfolio", about: "Career",
     entry: "A library of things I have built and techniques I have sorted out.",
-    browse: "Browse projects on this site", readAbout: "Career & credentials", latest: "LATEST",
+    browse: "Browse projects on this site", readAbout: "Career & credentials", latest: "LATEST", nextWork: "Show the next project",
     career: "Career", history: "History", credentials: "Credentials", certificate: "View the certificate",
     empty: "No items yet.", count: (n: number) => n === 1 ? "1 item" : `${n} items`,
     screens: "Screenshots", enlarge: "Enlarge image", viewScreens: "View details", demo: "Open local demo",
@@ -28,7 +28,7 @@ export const copy = {
   zh: {
     contact: "联系我", home: "首页", mail: "邮箱", library: "作品集", about: "履历",
     entry: "这里放着我做过的东西，和整理过的技术。",
-    browse: "查看本站作品列表", readAbout: "查看履历与资格", latest: "最新条目",
+    browse: "查看本站作品列表", readAbout: "查看履历与资格", latest: "最新条目", nextWork: "看下一个作品",
     career: "履历与资格", history: "履历", credentials: "资格与获奖", certificate: "查看奖状",
     empty: "还没有条目。", count: (n: number) => `共 ${n} 项`,
     screens: "实机截图", enlarge: "放大查看", viewScreens: "详情与截图", demo: "打开本地演示",

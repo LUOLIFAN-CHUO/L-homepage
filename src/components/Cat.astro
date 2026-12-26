@@ -1,0 +1,67 @@
+---
+// 棚の 2 冊に腹ばいで乗る三毛猫。座標は px で、y=0 が 1 冊目の天、y=30 が 2 冊目の天、x=0 が 1 冊目の左端。
+// 動きは src/site/cat.ts が付ける。スクリプトが動かないあいだは眠っている
+import { copy } from "../site/copy.ts";
+import type { Language } from "../content/model.ts";
+
+const { language } = Astro.props as { language: Language };
+const body = "M8 .5C3-9 10-23 26-26.5 47-31 71-28 92-16 110-6 122 9 121 21 120.5 28 118 30.5 112 30.5H76C66 30.5 62.5 24 61.8 14 61.2 6 58 .5 51 .5Z";
+const head = "M30.5 28C29.5 21 29.5 14 30.5 8.5 31 6 33 5.5 35 7L45.5 16.2C49.5 15 54.5 15 58.5 16.2L69 7C71 5.5 73 6 73.5 8.5 74.5 14 74.5 21 73.5 28 77.5 35 76.5 43.5 71 48.5 66 53 59 54.5 52 54.5 45 54.5 38 53 33 48.5 27.5 43.5 26.5 35 30.5 28Z";
+const headPlace = "translate(-16.7 -43.2) scale(.86)";
+const tail = "M113 21C127 21 132 34 130 50 128.5 63 128 73 134 79";
+const paws = ["M11-3V11", "M45-3V11"];
+const eyes = [{ x: 42.5, tilt: 8, side: "is-left" }, { x: 61.5, tilt: -8, side: "is-right" }];
+---
+<button class="cat is-asleep" type="button" aria-label={copy[language].nextWork} data-id="S-01.E-14" data-f="F-01">
+  <svg viewBox="0 -40 122 70" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="cat-body-clip"><path d={body} /></clipPath>
+      <clipPath id="cat-head-clip"><path d={head} /></clipPath>
+    </defs>
+    <g class="cat-ride">
+      <g class="cat-ring"><path d={body} /><path d={head} transform={headPlace} /></g>
+      <g class="cat-tail">
+        <path class="edge" d={tail} /><path d={tail} /><path class="tip" d="M129 61C128.5 68 129.5 74.5 134 79" />
+      </g>
+      <g class="cat-lean">
+        <path class="paper" d={body} />
+        <g clip-path="url(#cat-body-clip)">
+          <path class="ink" d="M50-34C52-18 66-9 82-8 96-7 104-10 108-14L92-36Z" />
+          <path class="shu" d="M126 2C110 3 100 12 101 24L103 34H126Z" />
+        </g>
+        <path class="cat-contour" d={body} />
+        <path class="cat-haunch" d="M86 30C78 17 86 2.5 103 3.5" />
+        <g class="cat-paws">
+          {paws.map((paw) => <><path class="edge" d={paw} /><path d={paw} /></>)}
+          <path class="toe" d="M9 12V15M13 12V15M43 12V15M47 12V15" />
+        </g>
+        <g class="cat-head">
+          <g transform={headPlace}>
+            <path class="cat-collar" d="M36 52.5C43 59.5 61 59.5 68 52.5" /><circle class="cat-bell" cx="52" cy="60.5" r="3.7" />
+            <path class="paper" d={head} />
+            <g clip-path="url(#cat-head-clip)">
+              <path class="ink" d="M24 0H47C50 12 49 22 44 27 38 31 32 33 24 32Z" />
+              <path class="shu" d="M80 0H60C56 10 57 21 62 26 67 30 74 30 80 28Z" />
+            </g>
+            <path class="cat-contour" d={head} />
+            <path class="cat-ear" d="M34 12.5L41.5 19C38.5 20.5 36 23 34.3 26 33.5 21 33.5 16 34 12.5Z" />
+            <path class="cat-ear" d="M70 12.5L62.5 19C65.5 20.5 68 23 69.7 26 70.5 21 70.5 16 70 12.5Z" />
+            {eyes.map(({ x, tilt, side }) => (
+              <>
+                <g class:list={["cat-eye", side]}>
+                  <ellipse class="white" cx={x} cy="35.5" rx="6.3" ry="5.7" transform={`rotate(${tilt} ${x} 35.5)`} />
+                  <g class="cat-pupil"><ellipse cx={x} cy="35.5" rx="2.9" ry="4.5" /><circle class="glint" cx={x + 1.3} cy="33.6" r="1.15" /></g>
+                </g>
+                <path class="cat-lid" d={`M${x - 5.5} 35.5q5.5 4.2 11 0`} />
+              </>
+            ))}
+            <path class="cat-nose" d="M49.7 42.3H54.3L52 45Z" />
+            <path class="cat-mouth" d="M52 45V46.3M52 46.3C50.8 48.6 48 48.8 46.8 47M52 46.3C53.2 48.6 56 48.8 57.2 47" />
+            <path class="cat-whisker" d="M35 43.5L20 40.5M35 46.3L20.5 47.8M69 43.5L84 40.5M69 46.3L83.5 47.8" />
+          </g>
+        </g>
+      </g>
+    </g>
+  </svg>
+</button>
+<span class="sr-only" role="status" id="cat-status"></span>

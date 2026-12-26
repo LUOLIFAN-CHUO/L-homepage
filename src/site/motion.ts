@@ -38,41 +38,6 @@ if (!reduced.matches) {
   }
 }
 
-const slot = document.querySelector<HTMLElement>("#slot");
-if (slot?.parentElement) {
-  const word = slot.parentElement;
-  // 図面の手前に収まらない作品名だけを縮め、棚や展示の位置を保つ。
-  const fitWord = () => {
-    word.style.removeProperty("--fit");
-    const width = slot.offsetWidth;
-    const available = word.clientWidth;
-    // 縮小後の字幅の丸め誤差に備えて、末尾に 4px 残す。
-    if (available > 4 && width > available) word.style.setProperty("--fit", String((available - 4) / width));
-  };
-  new ResizeObserver(fitWord).observe(word);
-  document.fonts.ready.then(fitWord);
-  let animation: Animation | undefined;
-  const setSlot = (value: string) => {
-    if (slot.textContent === value) return;
-    slot.textContent = value;
-    fitWord();
-    animation?.cancel();
-    if (!reduced.matches) {
-      animation = slot.animate([{ opacity: 0, translate: "0 .14em" }, { opacity: 1, translate: "0 0" }],
-        { duration: 229, easing: "cubic-bezier(.23, 1, .32, 1)" });
-    }
-  };
-  for (const item of document.querySelectorAll<HTMLElement>(".entry-latest [data-suffix]")) {
-    const show = () => setSlot(item.dataset.suffix || "ibrary");
-    item.addEventListener("mouseenter", show);
-    item.addEventListener("focusin", show);
-    item.addEventListener("mouseleave", () => { if (!item.contains(document.activeElement)) setSlot("ibrary"); });
-    item.addEventListener("focusout", (event) => {
-      if (!item.contains(event.relatedTarget as Node | null) && !item.matches(":hover")) setSlot("ibrary");
-    });
-  }
-}
-
 const nav = document.querySelector<HTMLElement>(".nav-list");
 const indicator = nav?.querySelector<HTMLElement>(".nav-indicator");
 if (nav && indicator) {
@@ -95,33 +60,40 @@ if (nav && indicator) {
 
 // 入口の棚で押した本。画面の切り替えのあいだ、その本だけが上へ抜けていく
 let takenBook: HTMLAnchorElement | undefined;
-for (const book of document.querySelectorAll<HTMLAnchorElement>("a.book")) {
-  book.addEventListener("click", () => { takenBook = book; });
-}
+document.addEventListener("click", (event) => {
+  // 指で空白の本に触れた 1 回目は、名前を出すだけで移動しない
+  takenBook = !event.defaultPrevented && event.target instanceof Element && event.target.closest<HTMLAnchorElement>("a.book, a.blank") || undefined;
+});
 
 window.addEventListener("pageswap", (event) => {
   const swap = event as PageSwapEvent;
-  if (!swap.viewTransition) return;
+  const transition = swap.viewTransition;
+  if (!transition) return;
+  // ブラウザが切り替えの演出を見送ることがある。移動そのものは続くので、エラーにしない
+  transition.ready.catch(() => {});
   const next = swap.activation?.entry?.url;
   if (!next) return;
   const nextPath = new URL(next).pathname;
   // 構成図のページには切り替えの演出が無い。先に取りやめないと、移った先で失敗が記録される
   if (nextPath.startsWith("/diagrams/")) {
-    swap.viewTransition.ready.catch(() => {});
-    swap.viewTransition.skipTransition();
+    transition.skipTransition();
     return;
   }
-  if (takenBook?.pathname === nextPath) {
-    const book = takenBook;
-    book.style.viewTransitionName = "vt-book";
-    void swap.viewTransition.finished.finally(() => book.style.removeProperty("view-transition-name")).catch(() => {});
-  }
+  const name = (element: HTMLElement | null | undefined, value: string) => {
+    if (!element) return;
+    element.style.viewTransitionName = value;
+    void transition.finished.finally(() => element.style.removeProperty("view-transition-name")).catch(() => {});
+  };
+  const book = takenBook?.pathname === nextPath ? takenBook : undefined;
   takenBook = undefined;
+  if (book?.matches(".blank.is-on")) {
+    // 空白の本から作品へ進むときは、大きな「L-○○」がそのまま詳細の見出しになる
+    name(book.querySelector<HTMLElement>(".book-lean"), "vt-book");
+    name(document.querySelector<HTMLElement>(".mark-line"), "vt-item-title");
+    return;
+  }
+  name(book, "vt-book");
   const link = [...document.querySelectorAll<HTMLAnchorElement>("a[data-slug]")]
     .find((candidate) => candidate.pathname === nextPath);
-  const heading = link?.closest("[data-item]")?.querySelector<HTMLElement>(".item-name");
-  if (heading) {
-    heading.style.viewTransitionName = "vt-item-title";
-    void swap.viewTransition.finished.finally(() => heading.style.removeProperty("view-transition-name")).catch(() => {});
-  }
+  name(link?.closest("[data-item]")?.querySelector<HTMLElement>(".item-name"), "vt-item-title");
 });

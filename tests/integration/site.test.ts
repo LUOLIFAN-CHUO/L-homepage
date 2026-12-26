@@ -189,11 +189,45 @@ test("shows the career page, the entry shelf and an optional live site link", as
   assert.match(home, /<a class="book is-main" data-id="S-01\.E-05"[^>]*href="\/library\/"/);
   assert.match(home, /<a class="book" data-id="S-01\.E-06"[^>]*href="\/about\/"/);
   assert.match(home, /class="text-link exhibit-live" href="https:\/\/example\.org\/live"/);
+  // 「L-」に続けられる作品が無いあいだは、3 冊目はただの飾りで、猫もいない
+  assert.match(home, /<span class="book-lean" aria-hidden="true"><\/span>/);
+  assert.doesNotMatch(home, /class="(?:blank|cat)\b/);
   const detail = await readFile(join(root, "dist/library/fixture/index.html"), "utf8");
   assert.match(detail, /data-id="S-03\.E-12"[^>]*href="https:\/\/example\.org\/live"/);
   const about = await readFile(join(root, "dist/about/index.html"), "utf8");
   assert.match(about, /<h1 class="page-title" data-id="S-04\.E-01">履歴と資格<\/h1>/);
   assert.doesNotMatch(about, /data-id="S-04\.E-0[34]"|data-id="S-04\.E-1[02]"/);
+});
+
+test("prints listed L- projects on the blank book and seats the cat on the shelf in three languages", async (t) => {
+  const { root, file, markdown } = await fixture();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const add = async (slug: string, name: string, extra = "") => {
+    const directory = join(root, "src/content/projects", slug);
+    await cp(join(file, ".."), directory, { recursive: true });
+    await writeFile(join(directory, "index.md"), markdown.replace("slug: fixture", `slug: ${slug}`)
+      .replace(/name: (?:試験の項目|Test project|测试项目)/g, `name: ${name}`).replace("status: published", `status: published${extra}`));
+  };
+  await add("l-one", "L-One");
+  await add("l-two", "L-Two");
+  await add("l-hidden", "L-Hidden", "\nunlisted: true");
+  assert.equal(await runSite("build", [], {
+    root,
+    now: new Date("2026-12-07T02:00:00Z"),
+    loadBaseline: async () => ({ entries: [] }),
+  }), 0);
+  for (const [prefix, label] of [["", "次の作品を見せる"], ["en/", "Show the next project"], ["zh/", "看下一个作品"]]) {
+    const home = await readFile(join(root, `dist/${prefix}index.html`), "utf8");
+    const blank = /<a class="blank" data-id="S-01\.E-13"[^>]*>/.exec(home)?.[0];
+    assert.ok(blank);
+    assert.match(blank, new RegExp(`href="/${prefix}library/l-one/" aria-label="L-One"`));
+    const works = JSON.parse(/data-works="([^"]*)"/.exec(blank)![1].replaceAll("&quot;", '"').replaceAll("&#34;", '"'));
+    assert.deepEqual(works, [
+      { suffix: "One", href: `/${prefix}library/l-one/` },
+      { suffix: "Two", href: `/${prefix}library/l-two/` },
+    ]);
+    assert.match(home, new RegExp(`<button class="cat is-asleep" type="button" aria-label="${label}" data-id="S-01\\.E-14"`));
+  }
 });
 
 test("project and platform labels accept shared names or complete translations", async (t) => {

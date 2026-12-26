@@ -1,4 +1,5 @@
 ---
+import Cat from "./Cat.astro";
 import EntryArt from "./EntryArt.astro";
 import Exhibit from "./Exhibit.astro";
 import { libraryOrder, pagePath, type Language, type SiteContent } from "../content/model.ts";
@@ -9,6 +10,9 @@ const { profile } = content;
 const text = copy[language];
 // ライブラリの先頭と同じ展示を、新しい順に最大 2 件
 const { exhibits: latest, others } = libraryOrder(content.projects, language);
+// 空白の本に名前が刷られる作品。大きな「L-」に続けられる、一覧に載っているものだけ
+const works = [...latest, ...others].filter((project) => project.locales[language].name.startsWith("L-"))
+  .map((project) => ({ suffix: project.locales[language].name.slice(2), href: project.urls[language] }));
 ---
 <section class="screen is-active" id="S-01" data-f="F-01">
   <div class="entry">
@@ -24,7 +28,8 @@ const { exhibits: latest, others } = libraryOrder(content.projects, language);
             <p class="entry-role" data-id="S-01.E-03">{profile.locales[language].role}</p>
           </div>
           <p class="entry-desc" data-id="S-01.E-04">{text.entry}</p>
-          {/* 棚の 2 冊: 主な行き先（ポートフォリオ）と履歴と資格。3 冊目は飾りで、2 冊目にもたれている */}
+          {/* 棚の 2 冊: 主な行き先（ポートフォリオ）と履歴と資格。3 冊目は無地で、2 冊目にもたれている。
+              続けられる作品があれば、触れると名前が刷られる本になり、2 冊の上に猫が乗る */}
           <div class="shelf">
             <div class="shelf-books">
               <a class="book is-main" data-id="S-01.E-05" data-f="F-02" href={pagePath(language, "/library/")}>
@@ -39,7 +44,17 @@ const { exhibits: latest, others } = libraryOrder(content.projects, language);
                 <span class="book-title">{text.career}</span>
                 <span class="book-imprint" aria-hidden="true">L-</span>
               </a>
-              <span class="book-lean" aria-hidden="true"></span>
+              {works.length === 0 ? <span class="book-lean" aria-hidden="true"></span> : (
+                <>
+                  <a class="blank" data-id="S-01.E-13" data-f="F-03" href={works[0].href} aria-label={`L-${works[0].suffix}`} data-works={JSON.stringify(works)}>
+                    <span class="book-lean" aria-hidden="true">
+                      <span class="book-headband"></span>
+                      <span class="blank-name"><span><span class="mark">L-</span><span class="blank-suffix">{works[0].suffix}</span></span></span>
+                    </span>
+                  </a>
+                  <Cat language={language} />
+                </>
+              )}
             </div>
             <div class="shelf-board" aria-hidden="true"></div>
           </div>
