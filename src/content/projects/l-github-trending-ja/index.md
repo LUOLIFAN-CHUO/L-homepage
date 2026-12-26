@@ -52,7 +52,7 @@ locales:
 ログインせずに、リポジトリの概要と README の冒頭を、原文と日本語・英語・中国語の訳文で読み比べられます。
 
 ## 担当したこと
-カード形式の画面を設計・実装し、毎朝上位 30 件の取得から翻訳、公開までを自動化しました。
+カード形式の画面を設計・実装し、毎朝の取得（上位から最大 30 件）から翻訳、公開までを自動化しました。
 
 ## 工夫
 一部の README を取得できなかった場合は、公開後でも失敗した分だけ再取得できます。その日の順位や取得済みのデータは変わりません。
@@ -62,7 +62,7 @@ locales:
 Readers can compare each description and README excerpt with the original without signing in.
 
 ## What I did
-I designed and built the card viewer and automated the daily run, from fetching the top 30 repositories to translating and publishing them.
+I designed and built the card viewer and automated the daily run, from fetching up to 30 trending repositories to translating and publishing them.
 
 ## A design choice
 If some READMEs are missing after publication, I can retry just those downloads without changing the day’s ranking or losing the entries already fetched.
@@ -72,7 +72,7 @@ If some READMEs are missing after publication, I can retry just those downloads 
 访客无需登录，就能对照原文阅读仓库简介和 README 开头。
 
 ## 我负责的部分
-我设计并开发了卡片阅读界面，也实现了每天自动获取前 30 个仓库、翻译和发布的流程。
+我设计并开发了卡片阅读界面，也实现了每天自动获取热榜仓库（最多 30 个）、翻译和发布的流程。
 
 ## 设计上的考虑
 如果发布后发现部分 README 没有取到，我可以只重试失败的部分，保留当天的排名和已获取的内容。

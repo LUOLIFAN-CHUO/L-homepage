@@ -18,14 +18,14 @@ gallery:
   - src: ./plan.webp
     label: { ja: 通路幅, en: Path width, zh: 通路宽度 }
     caption:
-      ja: カーテンを開け、収納扉を閉めると、玄関からバルコニーまでの通路幅は 70 cm です。
+      ja: 部屋の入口からバルコニーまで、幅 70 cm で通れます。カーテンを開け、収納扉を閉めた例です。
       en: With the curtain open and the wardrobe doors closed, this layout leaves a 70 cm wide path to the balcony.
       zh: 在这个方案中，拉开窗帘、关上衣柜门，房门到阳台之间可以留出 70 cm 宽的通路。
   - src: ./editor.webp
     label: { ja: 編集画面, en: Editor, zh: 编辑器 }
     caption:
-      ja: 左の一覧から家具を選び、間取り図に配置します。緑の破線は玄関からバルコニーまでの経路です。
-      en: Pick furniture from the panel on the left and place it on the floor plan. The dashed green line traces a path from the entrance to the balcony.
+      ja: 左の一覧から家具を選び、間取り図に配置します。緑の破線は、部屋の入口からバルコニーまでの経路です。
+      en: Pick furniture from the panel on the left and place it on the floor plan. The dashed green line traces a path from the door of the room to the balcony.
       zh: 从左侧家具库选取家具，在户型图上调整位置。绿色虚线标出了从房门到阳台的路线。
   - src: ./closed.webp
     label: { ja: カーテン（閉）, en: Curtain closed, zh: 合上窗帘 }
