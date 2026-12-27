@@ -30,7 +30,9 @@ gallery:
 locales:
   ja:
     name: L-GitTok
-    tagline: 今日の GitHub Trending を、一枚ずつ読む。
+    tagline: |-
+      今日の GitHub Trending を、
+      一枚ずつ読む。
     points:
       - { label: 詳細, text: "GitHub Trending を、3 言語のカードで読めるサイト。" }
       - { label: 表紙, text: リポジトリの概要と README の冒頭を、日本語・英語・中国語で読めます。 }

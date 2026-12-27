@@ -1,0 +1,37 @@
+---
+import type { Language } from "../content/model.ts";
+import { plates } from "../site/plates.ts";
+
+// 口絵の絵。L-iving は店の写真と「＋」、L-LMap は実際のグラフ、L-GitTok は実際のカードの束
+const { slug, language, eager } = Astro.props as { slug: string; language: Language; eager: boolean };
+const { alt, tag } = plates[slug]!;
+const folder = `/plates/${slug}`;
+const loading = eager ? "eager" : "lazy";
+---
+{slug === "l-iving" && (
+  <div class="photo">
+    <picture>
+      <source media="(max-width: 767px)" srcset={`${folder}/room-narrow.webp`} width="1000" height="613" />
+      <img src={`${folder}/room.webp`} width="1942" height="809" alt={alt[language]} loading={loading} decoding="async" />
+    </picture>
+    <span class="spot" style="--x:62%;--y:48%" aria-hidden="true"></span>
+    <span class="spot" style="--x:84.2%;--y:37%" aria-hidden="true"><span class="spot-tag">{tag!.name[language]}<b>{tag!.price}</b></span></span>
+  </div>
+)}
+{slug === "l-lmap" && (
+  <picture>
+    <source media="(max-width: 767px)" srcset={`${folder}/${language}-narrow.webp`} width="1192" height="780" />
+    <img class="chart" src={`${folder}/${language}.webp`} width="1732" height="770" alt={alt[language]} loading={loading} decoding="async" />
+  </picture>
+)}
+{slug === "l-github-trending-ja" && (
+  <div class="deck" role="img" aria-label={alt[language]}>
+    {/* 画像は、束から見える高さまでで切ってある */}
+    {([["3", 291, 369], ["2", 291, 369], [`1-${language}`, 910, 974]] as const).map(([card, height, narrowHeight]) => (
+      <picture>
+        <source media="(max-width: 767px)" srcset={`${folder}/${card}-narrow.webp`} width="915" height={narrowHeight} />
+        <img class={`deck-${card[0]}`} src={`${folder}/${card}.webp`} width="1352" height={height} alt="" loading={loading} decoding="async" />
+      </picture>
+    ))}
+  </div>
+)}

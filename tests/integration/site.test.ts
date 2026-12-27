@@ -80,13 +80,13 @@ test("builds three languages and rejects changes without replacing the previous 
   assert.deepEqual(await readdir(join(root, "dist/media")), ["fixture-320.webp"]);
   const library = await readFile(join(root, "dist/library/index.html"), "utf8");
   assert.match(library, /data-id="S-02\.E-03\.1"/);
-  assert.match(library, /<dt[^>]*>要点<\/dt><dd[^>]*>一つ目<\/dd>/);
+  assert.match(library, /<p class="exhibit-intro"[^>]*>二つ目<\/p>/);
   assert.match(library, /href="\/library\/fixture\/"/);
   assert.doesNotMatch(library, /2026-12-06|data-id="S-02\.E-05"/);
   const home = await readFile(join(root, "dist/index.html"), "utf8");
-  assert.match(home, /<article class="exhibit" data-id="S-01\.E-09\.1"/);
+  assert.match(home, /<article class="exhibit feature" data-id="S-01\.E-09\.1"/);
   assert.match(home, /<h3 class="item-name exhibit-name"/);
-  assert.doesNotMatch(home, /library\/#more/);
+  assert.doesNotMatch(home, /data-id="S-01\.E-12"/);
   const styles = await readFile(join(root, "dist/fonts.css"), "utf8");
   assert.match(styles, /Shippori Mincho/);
   assert.ok(Buffer.byteLength(styles) < 60_000);
@@ -188,7 +188,7 @@ test("shows the career page, the entry shelf and an optional live site link", as
   const home = await readFile(join(root, "dist/index.html"), "utf8");
   assert.match(home, /<a class="book is-main" data-id="S-01\.E-05"[^>]*href="\/library\/"/);
   assert.match(home, /<a class="book" data-id="S-01\.E-06"[^>]*href="\/about\/"/);
-  assert.match(home, /class="text-link exhibit-live" href="https:\/\/example\.org\/live"/);
+  assert.match(home, /class="exhibit-link exhibit-live" href="https:\/\/example\.org\/live"/);
   // 「L-」に続けられる作品が無いあいだは、3 冊目はただの飾りで、猫もいない
   assert.match(home, /<span class="book-lean" aria-hidden="true"><\/span>/);
   assert.doesNotMatch(home, /class="(?:blank|cat)\b/);
@@ -309,9 +309,9 @@ test("Team Memory explains itself with pictures and credits Hindsight in every l
   };
   assert.equal(await runSite("build", [], options), 0);
   for (const [prefix, tagline, open, closed, example, mine, state, idea] of [
-    ["", "AI が知っていることは違う。", "プロジェクトの詳細を見る", "アプリとソースコードは非公開", "説明用の架空の例です。", "担当した改修", "今も修正を続けていて、効果の検証はこれからです。", "まだ実装していない仕組みです。"],
-    ["en/", "but every AI knows something different.", "View this project", "The app and source code are private", "A made-up example.", "What I changed", "I’m still making fixes, and I haven’t measured the effect yet.", "Not built yet."],
-    ["zh/", "每个人的 AI 知道的却不一样。", "看这个项目", "应用和源码不公开", "用来说明的虚构例子。", "我改造的部分", "目前还在修正，效果也还没有验证。", "还没有实现。"],
+    ["", "AI が知っていることは違う。", "詳細", "アプリとソースコードは非公開", "説明用の架空の例です。", "担当した改修", "今も修正を続けていて、効果の検証はこれからです。", "まだ実装していない仕組みです。"],
+    ["en/", "but every AI knows something different.", "Details", "The app and source code are private", "A made-up example.", "What I changed", "I’m still making fixes, and I haven’t measured the effect yet.", "Not built yet."],
+    ["zh/", "每个人的 AI 知道的却不一样。", "详情", "应用和源码不公开", "用来说明的虚构例子。", "我改造的部分", "目前还在修正，效果也还没有验证。", "还没有实现。"],
   ]) {
     const library = await readFile(join(root, "dist", prefix, "library/index.html"), "utf8");
     assert.match(library, /class="illustrated-cover"[^>]*>.*?\/media\/team-memory-640\.webp/s);
@@ -407,16 +407,17 @@ test("local mode is preview-only and only stages the standalone L-home file when
   assert.equal(await readFile(join(stage, "public/demo/l-home.html"), "utf8"), "<title>Demo</title>");
 });
 
-test("Trending keeps both links and private case studies open from small cards in all languages", async (t) => {
+test("leads with the chosen four in order and opens the rest from small cards in all languages", async (t) => {
   const { root } = await fixture();
   t.after(() => rm(root, { recursive: true, force: true }));
-  for (const dir of ["projects/l-home", "projects/l-github-trending-ja", "projects/ai-news-bot", "projects/resident-portal", "projects/l-homepage"]) {
-    const path = "src/content/" + dir;
+  const slugs = ["ai-news-bot", "l-github-trending-ja", "l-home", "l-homepage", "l-iving", "l-lmap", "resident-portal", "team-memory"];
+  for (const slug of slugs) {
+    const path = "src/content/projects/" + slug;
     await cp(new URL("../../" + path, import.meta.url), join(root, path), { recursive: true });
   }
   await cp(new URL("../../src/content/profile.md", import.meta.url), join(root, "src/content/profile.md"));
   const options = {
-    root, now: new Date("2026-12-14T03:00:00Z"),
+    root, now: new Date("2026-12-26T03:00:00Z"),
     loadBaseline: async () => ({ entries: [identity("l-github-trending-ja"), identity("l-homepage")] }),
   };
   assert.equal(await runSite("build", [], options), 0);
@@ -425,10 +426,21 @@ test("Trending keeps both links and private case studies open from small cards i
     const library = await readFile(join(dir, "library/index.html"), "utf8");
     const about = await readFile(join(dir, "about/index.html"), "utf8");
     assert.match(about, /<span class="credential-seal">101<\/span>/);
-    assert.equal(library.match(/<article class="exhibit /g)?.length, 2);
-    assert.equal(library.match(/class="mini-card/g)?.length, 3);
-    assert.ok(library.indexOf("fixture-320.webp") < library.indexOf("AI News Bot"));
-    assert.ok(library.indexOf("AI News Bot") < library.indexOf("Resident Portal"));
+    const home = await readFile(join(dir, "index.html"), "utf8");
+    const order = (page: string) => [...page.matchAll(/ id="project-([^"]+)"/g)].map(([, slug]) => slug);
+    const chosen = ["l-iving", "l-lmap", "resident-portal", "l-github-trending-ja"];
+    assert.deepEqual(order(library), [...chosen, "team-memory", "l-home", "fixture", "ai-news-bot"]);
+    assert.deepEqual(order(home), chosen.slice(0, 2));
+    assert.equal(library.match(/<article class="exhibit plate /g)?.length, 3);
+    assert.equal(library.match(/<article class="exhibit feature"/g)?.length, 1);
+    assert.equal(library.match(/class="mini-card"/g)?.length, 4);
+    // 口絵は見ている言語の画像を使い、絵のどこを押しても詳細へ進む
+    const pictures = [...library.matchAll(/(?:src|srcset)="(\/plates\/[^"]+)"/g)].map(([, src]) => src);
+    assert.equal(pictures.length, 10);
+    for (const src of pictures) assert.ok((await stat(join(root, "dist", src))).size > 0, src);
+    const lang = prefix.slice(0, 2) || "ja";
+    for (const src of [`l-lmap/${lang}.webp`, `l-github-trending-ja/1-${lang}.webp`]) assert.ok(pictures.includes(`/plates/${src}`), src);
+    for (const slug of chosen) assert.match(library, new RegExp(`<a class="exhibit-hit" href="/${prefix}library/${slug}/" tabindex="-1" aria-hidden="true">`));
     const [bot, portal, status] = {
       "": ["社内 Bot の Web 版開発", "個人開発", "アプリとソースコードは非公開"],
       "en/": ["Internal bot web edition", "Solo project", "The app and source code are private"],
@@ -437,8 +449,7 @@ test("Trending keeps both links and private case studies open from small cards i
     for (const [slug, label] of [["ai-news-bot", bot], ["resident-portal", portal]] as const) {
       assert.ok(library.includes(`href="/${prefix}library/${slug}/"`));
       assert.ok(about.includes(`href="/${prefix}library/${slug}/"`));
-      assert.ok(library.includes(`id="project-${slug}"`));
-      assert.ok(library.split(`data-slug="${slug}"`)[1].split("</a>")[0].includes(label));
+      assert.ok(library.split(`id="project-${slug}"`)[1].split("</li>")[0].includes(label));
       const page = await readFile(join(dir, "library", slug, "index.html"), "utf8");
       assert.ok(page.includes(`href="/${prefix}library/#project-${slug}"`));
       assert.ok(page.split("/media/")[0].includes(status));
@@ -446,21 +457,24 @@ test("Trending keeps both links and private case studies open from small cards i
       assert.doesNotMatch(page, /data-id="S-03\.E-(09|12|13)"|\/demo\/|file:\/\//);
     }
     // 図解の作品の小さなカードは、一言ではなく何のツールかを出す
-    assert.match(library.split('data-slug="resident-portal"')[1].split("</a>")[0], /オフィスビル|office building|写字楼/);
-    const home = await readFile(join(dir, "index.html"), "utf8");
-    assert.doesNotMatch(home, /AI News Bot|Resident Portal|l-homepage/i);
-    assert.ok(home.includes(`href="/${prefix}library/#more"`));
-    assert.match(library, /id="more"/);
+    assert.match(library.split('data-slug="team-memory"')[1].split("</a>")[0], /チームの記憶としてそろえます|one team memory|一份团队记忆/);
+    assert.doesNotMatch(home, /AI News Bot|l-homepage/i);
+    assert.ok(home.includes(`href="/${prefix}library/#project-resident-portal" data-id="S-01.E-12"`));
     assert.doesNotMatch(library, /l-homepage/i);
     assert.match(await readFile(join(dir, "library/l-homepage/index.html"), "utf8"), /L-homepage/);
-    assert.deepEqual((await readdir(join(dir, "library"))).sort(), ["ai-news-bot", "fixture", "index.html", "l-github-trending-ja", "l-home", "l-homepage", "resident-portal"]);
-    const detail = await readFile(join(dir, "library/l-github-trending-ja/index.html"), "utf8");
-    assert.match(detail, /href="https:\/\/github-trending-preview\.a72228937\.workers\.dev\/"/);
-    assert.match(detail, /href="https:\/\/github.com\/LUOLIFAN-CHUO\/L-github-trending-ja"/);
-    assert.equal(detail.match(/<figure\b/g)?.length, 2);
+    assert.deepEqual((await readdir(join(dir, "library"))).sort(), [...slugs, "fixture", "index.html"].sort());
+    for (const [slug, live, source, figures] of [
+      ["l-iving", "https://luolifan-chuo.github.io/mello-home/", "mello-home", 4],
+      ["l-lmap", "https://luolifan-chuo.github.io/model-atlas/", "model-atlas", 3],
+      ["l-github-trending-ja", "https://github-trending-preview.a72228937.workers.dev/", "L-github-trending-ja", 2],
+    ] as const) {
+      const detail = await readFile(join(dir, "library", slug, "index.html"), "utf8");
+      for (const href of [live, `https://github.com/LUOLIFAN-CHUO/${source}`]) assert.ok(detail.includes(`href="${href}"`), href);
+      assert.equal(detail.match(/<figure\b/g)?.length, figures);
+    }
   }
   const file = join(root, "src/content/projects/ai-news-bot/index.md");
   await writeFile(file, (await readFile(file, "utf8")).split("# zh")[0]);
-  const result = await inspectContent(root, "2026-12-14");
+  const result = await inspectContent(root, "2026-12-26");
   assert.deepEqual(result.diagnostics.map(({ field }) => field), ["body.zh"]);
 });

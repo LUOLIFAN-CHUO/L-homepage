@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { bodySections, libraryOrder, projectPath, parseSections, validPublishedOn, type Project } from "../../src/content/model.ts";
+import { bodySections, featured, libraryOrder, projectPath, parseSections, validPublishedOn, type Project } from "../../src/content/model.ts";
 
 test("preserves the three permanent project routes", () => {
   assert.equal(projectPath("ja", "l-homepage"), "/library/l-homepage/");
@@ -20,9 +20,10 @@ test("validates calendar dates and the Tokyo cutoff", () => {
   assert.equal(validPublishedOn("2026-12-08", "2026-12-07"), false);
 });
 
-test("shows the newest two projects as exhibits and the rest as cards", () => {
-  const project = (slug: string, publishedOn: string) =>
-    ({ slug, publishedOn, locales: { ja: { name: slug }, en: { name: slug }, zh: { name: slug } } }) as unknown as Project;
+const project = (slug: string, publishedOn: string) =>
+  ({ slug, publishedOn, locales: { ja: { name: slug }, en: { name: slug }, zh: { name: slug } } }) as unknown as Project;
+
+test("shows the newest two projects as exhibits when none of them is featured", () => {
   const projects = [project("old", "2026-01-01"), project("b-same", "2026-02-01"), project("new", "2026-03-01"), project("a-same", "2026-02-01")];
   const { exhibits, others } = libraryOrder(projects, "ja");
   assert.deepEqual(exhibits.map(({ slug }) => slug), ["new", "a-same"]);
@@ -31,6 +32,15 @@ test("shows the newest two projects as exhibits and the rest as cards", () => {
   const unlisted = { ...project("hidden", "2026-04-01"), unlisted: true };
   assert.deepEqual(libraryOrder([unlisted, ...projects], "ja"), { exhibits, others });
   assert.deepEqual(libraryOrder([unlisted], "ja"), { exhibits: [], others: [] });
+});
+
+test("leads with the featured projects in their fixed order and fills a gap with the newest", () => {
+  const rest = [project("older", "2026-01-01"), project("newer", "2026-03-01")];
+  const chosen = featured.map((slug) => project(slug, "2025-12-01"));
+  const slugs = (projects: Project[]) => Object.values(libraryOrder(projects, "ja")).map((group) => group.map(({ slug }) => slug));
+  assert.deepEqual(slugs([...rest, ...chosen.toReversed()]), [featured, ["newer", "older"]]);
+  assert.deepEqual(slugs([...rest, chosen[1]]), [[featured[1], "newer"], ["older"]]);
+  assert.deepEqual(slugs([...rest, { ...chosen[0], unlisted: true }, chosen[1], chosen[2]]), [[featured[1], featured[2]], ["newer", "older"]]);
 });
 
 test("splits a project body into headed sections and keeps plain paragraphs", () => {

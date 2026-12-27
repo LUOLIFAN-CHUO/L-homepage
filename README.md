@@ -14,10 +14,12 @@ L-ibrary は、フルスタックエンジニア LUO Lifan のポートフォリ
 
 ## ほかの作品
 
+- **[L-iving](https://l-ibrary.pages.dev/library/l-iving/)**　部屋の写真の「＋」から商品を選べる、架空のインテリアショップです。[店を見てまわる ↗](https://luolifan-chuo.github.io/mello-home/)
+- **[L-LMap](https://l-ibrary.pages.dev/library/l-lmap/)**　54 の AI モデルを、得点と料金で見比べるダッシュボードです。[グラフを動かす ↗](https://luolifan-chuo.github.io/model-atlas/)
+- **[Resident Portal](https://l-ibrary.pages.dev/library/resident-portal/)**　オフィスビルのテナントの質問に、マニュアルを引用して答える AI チャットです。緊急時は回答の生成を待たずに連絡先を表示します。
 - **[L-GitTok](https://l-ibrary.pages.dev/library/l-github-trending-ja/)**　毎朝、GitHub Trending の上位（最大 30 件）の説明と README の冒頭を三言語で読めるようにします。[カードをめくって読む ↗](https://github-trending-preview.a72228937.workers.dev/)
 - **[Team Memory](https://l-ibrary.pages.dev/library/team-memory/)**　個人の AI にたまった開発の経緯や判断の背景を、チームで共有できる知識に変える社内ツールです。
 - **[AI News Bot](https://l-ibrary.pages.dev/library/ai-news-bot/)**　既存の社内ニュース Bot に、Slack の投稿から図解と出典を読める Web 版を追加しました。
-- **[Resident Portal](https://l-ibrary.pages.dev/library/resident-portal/)**　オフィスビルのテナントの質問に、マニュアルを引用して答える AI チャットです。緊急時は回答の生成を待たずに連絡先を表示します。
 
 Team Memory、AI News Bot、Resident Portal のアプリとソースコードは非公開です。作品ページで図や画面例を見られます。
 
@@ -39,9 +41,9 @@ npm run preview -- --local
 
 ## 作品と履歴を更新する
 
-[テンプレート](templates/project.md) を `src/content/projects/<slug>/index.md` にコピーし、画像を同じフォルダに置きます。要点は各言語で 2〜3 件、件数は三言語でそろえます。各要点に見出しを付け、1 文で説明します。公開後は slug、保存先、三言語の URL を維持します。
+[テンプレート](templates/project.md) を `src/content/projects/<slug>/index.md` にコピーし、画像を同じフォルダに置きます。要点は各言語で 2〜3 件、件数は三言語でそろえます。各要点に見出しを付け、1 文で説明します。2 件目の文は、大きく見せる作品の説明に使います。公開後は slug、保存先、三言語の URL を維持します。
 
-新しい 2 件は大きな展示、3 件目からは小さなカードで表示されます。
+先頭に大きく見せる作品とその順番は、[model.ts](src/content/model.ts) の `featured` で決めます。ほかの作品は、新しい順に小さなカードで続きます。
 
 <details>
 <summary>表紙・スクリーンショット・公開範囲の設定</summary>

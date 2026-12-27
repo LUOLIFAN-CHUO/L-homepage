@@ -1,0 +1,136 @@
+/* ============================================================
+   展示（ADR-025）: 口絵のある作品は画面の端から端まで、無い作品は文字と挿絵を並べる
+   ============================================================ */
+
+/* ---------- 文字 ---------- */
+.exhibit-text { --mark: var(--color-main-500); min-width: 0; }
+.exhibit-text :is(.mark, .item-order) { color: var(--mark); }
+.exhibit-text .kind-tag::before { background: var(--mark); }
+.exhibit-text .exhibit-name { margin-top: var(--space-4); font-size: clamp(3.5rem, 6vw, 5.5rem); line-height: 1.05; letter-spacing: -.03em; white-space: nowrap; }
+.exhibit-tagline { margin-top: var(--space-4); font: var(--font-weight-medium) clamp(1.375rem, 2vw, 1.75rem)/1.5 var(--font-heading); white-space: pre-line; text-wrap: balance; }
+.exhibit-intro { margin-top: var(--space-3); font-size: 1rem; line-height: 1.75; color: var(--color-text-secondary); text-wrap: balance; }
+:is(.exhibit-tagline, .exhibit-intro):lang(ja) { line-break: strict; word-break: auto-phrase; overflow-wrap: anywhere; }
+
+/* ---------- リンクの小さなカード ----------
+   絵を一片だけ磨りガラスにしたもの。形は共通で、色だけを隣の絵から取る。
+   縁は、絵のある側（--from）に絵の色（--tint）が映り、離れるほど薄くなる */
+@property --reach { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+.exhibit-text { --from: 300deg; --tint: #C4311A; --rim: rgb(28 26 23 / .14); --far: rgb(28 26 23 / .24); --fill: rgb(255 253 247 / .42); --chip: rgb(255 253 247 / .8); }
+.plate-l-iving .exhibit-text { --tint: #1F4FC4; --rim: rgb(255 255 255 / .36); --far: rgb(255 253 245 / .8); --fill: rgb(255 246 224 / .38); --chip: rgb(255 252 243 / .76); }
+.plate-l-lmap .exhibit-text { --from: 60deg; --tint: #46E0D0; --rim: rgb(140 190 230 / .13); --far: rgb(140 190 230 / .2); --fill: rgb(140 190 230 / .08); --chip: rgb(70 214 220 / .2); }
+.plate-l-github-trending-ja .exhibit-text { --from: 60deg; --tint: #C77A0A; --rim: rgb(255 255 255 / .4); --far: rgb(255 255 255 / .72); --fill: rgb(255 255 255 / .34); --chip: rgb(255 255 255 / .78); }
+
+.exhibit-links { position: relative; z-index: 1; display: flex; width: fit-content; margin-top: var(--space-6); padding: 5px; border-radius: 16px; background: var(--fill); -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5); transition: --reach var(--duration-settle) var(--ease-settle); }
+/* 縁だけに見えるグラデーション */
+.exhibit-links::before { content: ""; position: absolute; inset: 0; border: 2px solid transparent; border-radius: inherit; background: linear-gradient(var(--from), var(--tint) var(--reach), var(--rim) calc(var(--reach) + 42%), var(--far) calc(var(--reach) + 100%)) border-box; -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+.exhibit-link { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 18px; border-radius: 11px; font-size: 1rem; font-weight: var(--font-weight-medium); line-height: 1; white-space: nowrap; }
+.exhibit-link .arrow { opacity: .62; transition: translate var(--duration-settle) var(--ease-settle), opacity var(--duration-fast) var(--ease-out); }
+.exhibit-link:focus-visible { outline-color: var(--mark); outline-offset: -2px; border-radius: 11px; }
+/* 明るい一片は「実際に試す」に置き、指したほうへ滑って移る。1 つだけのときは中を分けず、全体を明るくする */
+.exhibit-live, .exhibit-links:has(.exhibit-open:only-child) { background: var(--chip); }
+@supports (position-anchor: --live) and (anchor-scope: all) {
+  .exhibit-links { anchor-scope: --open, --live; }
+  .exhibit-open { anchor-name: --open; }
+  .exhibit-live { anchor-name: --live; background: none; }
+  .exhibit-links:has(.exhibit-live)::after { content: ""; position: absolute; z-index: -1; position-anchor: --live; inset: anchor(top) anchor(right) anchor(bottom) anchor(left); border-radius: 11px; background: var(--chip); transition: inset var(--duration-snap) var(--ease-snap), scale var(--duration-press) var(--ease-out); }
+  .exhibit-links:has(.exhibit-open:focus-visible)::after { position-anchor: --open; }
+  .exhibit-links:has(.exhibit-link:active)::after { scale: .97; }
+}
+.exhibit-links:has(:focus-visible) { --reach: 48%; transition-duration: var(--duration-lift); }
+/* 絵の全面を押せるようにし、文字のリンクだけを手前に置く */
+.exhibit-hit { position: absolute; inset: 0; }
+/* 絵に触れると、絵の色が縁をひと回りする */
+@media (hover: hover) {
+  .exhibit:has(:is(.exhibit-hit, .exhibit-link):hover) .exhibit-links { --reach: 48%; transition-duration: var(--duration-lift); transition-timing-function: var(--ease-out); }
+  .exhibit:has(.exhibit-hit:hover) .exhibit-open .arrow, .exhibit-open:hover .arrow { translate: 4px 0; opacity: 1; transition-duration: var(--duration-lift); transition-timing-function: var(--ease-out); }
+  .exhibit-live:hover .arrow { translate: 2px -2px; opacity: 1; transition-duration: var(--duration-lift); transition-timing-function: var(--ease-out); }
+  .exhibit-links:has(.exhibit-open:hover)::after { position-anchor: --open; }
+}
+
+/* ---------- 口絵 ---------- */
+.exhibit { position: relative; isolation: isolate; }
+.plate { overflow: hidden; }
+.plate .container { position: relative; }
+.plate-l-iving { background: #EDC27B; }
+.plate-l-lmap { background: #090D14; }
+/* L-GitTok の画面と同じ、薄紫から生成りへの地 */
+.plate-l-github-trending-ja { background: radial-gradient(46% 90% at 100% 8%, #EBDCC6, transparent), radial-gradient(40% 80% at 4% 100%, #E3CDD2, transparent), #C5C8EA; }
+.plate:not(.plate-l-lmap) .exhibit-text { --mark: var(--color-main-700); }
+.plate:not(.plate-l-lmap) .item-no::after { border-color: rgb(28 26 23 / .28); }
+.plate:not(.plate-l-lmap) :is(.exhibit-intro, .kind-tag) { color: #37312A; }
+.plate-l-lmap .exhibit-text { --mark: #E0603F; color: #F3EBDB; }
+.plate-l-lmap .item-no::after { border-color: #2B3644; }
+.plate-l-lmap :is(.exhibit-intro, .kind-tag) { color: #C9BFA9; }
+
+/* 写真と「＋」。位置は写真に対する割合なので、切り取っても商品からずれない */
+.photo { position: absolute; inset-block: 0; right: 0; height: 100%; aspect-ratio: 1942 / 809; }
+.photo picture { display: contents; }
+.photo img { display: block; width: 100%; height: 100%; }
+.spot { position: absolute; left: var(--x); top: var(--y); width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; outline: 7px solid rgb(255 255 255 / .32); background:
+  linear-gradient(#1C1A17, #1C1A17) center / 14px 2px no-repeat, linear-gradient(#1C1A17, #1C1A17) center / 2px 14px no-repeat, #fff; }
+.spot-tag { position: absolute; bottom: calc(100% + 16px); left: 50%; translate: -50% 0; display: flex; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: 6px; background: #fff; color: #1C1A17; font-size: var(--text-xs); line-height: 1.5; white-space: nowrap; }
+.spot-tag::after { content: ""; position: absolute; top: calc(100% - 4px); left: 50%; width: 9px; height: 9px; margin-left: -4.5px; rotate: 45deg; background: inherit; }
+.chart { display: block; width: 100%; height: auto; }
+/* カードの束。後ろの 2 枚は、名前とスターの数が読める分だけ上へずらす。手前の 1 枚は口絵の下端で切れる */
+.deck { --card: 640px; --peek: calc(var(--card) * .128); position: relative; width: var(--card); aspect-ratio: 1352 / 910; }
+.deck img { position: absolute; top: 0; left: 0; width: 100%; height: auto; transform-origin: 50% 0; filter: drop-shadow(0 10px 24px rgb(48 46 92 / .2)); }
+.deck .deck-2 { transform: translateY(calc(var(--peek) * -1)) scale(.95); }
+.deck .deck-3 { transform: translateY(calc(var(--peek) * -1.94)) scale(.9); }
+
+@media (min-width: 1200px) {
+  .plate { display: grid; align-items: center; min-height: 600px; }
+  .plate > * { grid-area: 1 / 1; }
+  .plate .container { width: 100%; }
+  .plate .exhibit-text { width: 340px; }
+  .plate-l-iving { min-height: 0; height: clamp(540px, 41.66vw, 600px); }
+  .plate-l-iving .plate-art { position: absolute; inset: 0; z-index: -1; }
+  .plate-l-iving .exhibit-text { width: clamp(288px, 21.4vw, 328px); }
+  .plate:is(.plate-l-lmap, .plate-l-github-trending-ja) .exhibit-text { margin-left: auto; }
+  /* 文字は本文の右端にそろえ、グラフは画面が広いほど左へ伸ばす */
+  .plate-l-lmap .plate-art { --w: clamp(700px, 50vw - 20px, 980px); width: var(--w); margin-left: calc(50vw + 156px - var(--w)); }
+  .plate-l-github-trending-ja .exhibit-text { width: 396px; }
+  /* 束の高さは幅の 0.86 倍。上に 56px の余白が残る大きさにする */
+  .plate-l-github-trending-ja { --h: clamp(600px, 38vw, 700px); min-height: var(--h); }
+  .plate-l-github-trending-ja .plate-art { align-self: end; }
+  .plate-l-github-trending-ja .deck { --card: calc((var(--h) - 56px) * 1.16); margin-left: calc(50vw + 96px - var(--card)); margin-bottom: calc(var(--card) * -.06); }
+}
+/* 写真が足りない広い画面では、左端を鏡に映した続きで壁と床を延ばし、その先だけ壁の色へ溶かす */
+@media (min-width: 1440px) {
+  .plate-l-iving .photo::before { content: ""; position: absolute; inset-block: 0; right: calc(100% - 1px); width: 16%; background: url("/plates/l-iving/room.webp") 0 0 / 625% 100%; transform: scaleX(-1); mask-image: linear-gradient(90deg, #000 60%, transparent); }
+}
+@media (min-width: 1600px) { .plate-l-iving { height: min(600px + (100vw - 1600px) * .39, 720px); } }
+@media (max-width: 1199px) {
+  .plate { display: grid; row-gap: var(--space-8); padding-block: var(--space-12); }
+  .plate .container { grid-row: 1; width: 100%; }
+  .plate .exhibit-text { --from: 0deg; }
+  .plate-l-iving { padding-bottom: 0; row-gap: 0; }
+  .plate-l-iving .plate-art { position: relative; height: 62vw; }
+  .plate-l-iving .photo img { mask-image: linear-gradient(transparent, #000 20%); }
+  .plate-l-lmap .plate-art { padding-inline: var(--page-pad); }
+  .plate-l-github-trending-ja { padding-bottom: 0; }
+  .plate-l-github-trending-ja .plate-art { padding-inline: var(--page-pad); }
+  .deck { --card: min(100%, 760px); --peek: 92px; margin: 180px auto -40px; }
+  /* 狭い画面ではランプが右端に寄るので、札を左へ伸ばす */
+  .spot-tag { left: auto; right: -34px; translate: none; }
+  .spot-tag::after { left: auto; right: 46px; margin-left: 0; }
+}
+
+/* ---------- 文字と挿絵を並べる 1 件 ---------- */
+.feature { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-12); align-items: center; padding-block: var(--space-16); }
+.feature .exhibit-name { font-size: clamp(2.75rem, 4.4vw, 4rem); }
+.feature-art { position: relative; }
+.exhibit-phone { position: absolute; right: var(--space-3); bottom: calc(var(--space-6) * -1); width: 21%; border: 1.5px solid var(--color-text-primary); border-radius: 18px; overflow: hidden; background: var(--color-surface); }
+.exhibit-phone img { display: block; width: 100%; height: auto; }
+
+@media (max-width: 767px) {
+  .feature { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-12); }
+  .feature-art { grid-row: 1; }
+  .feature .exhibit-text { --from: 180deg; }
+  .feature .exhibit-name { font-size: min(2.75rem, 12vw); }
+  /* 見えるのは写真の右の 3 分の 2 だけなので、そこを切り出した画像（1320 / 1942）を同じ位置に置く */
+  .photo img { width: 67.971%; margin-left: auto; }
+  .spot { width: 28px; height: 28px; margin: -14px 0 0 -14px; outline-width: 5px; }
+  .spot-tag::after { right: 43px; }
+  /* スマホ版のカードは縦に長いので、上の 3 分の 2 だけを使い、下端は口絵の外へ少し出す */
+  .deck { --card: 100%; --peek: 78px; aspect-ratio: 915 / 974; margin: 150px 0 -3.25%; }
+}

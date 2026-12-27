@@ -57,7 +57,7 @@ function setWord(value: string, letterByLetter = false) {
     : [slot.animate([{ opacity: 0, translate: "0 .14em" }, { opacity: 1, translate: "0 0" }], { duration: 229, easing: token("--ease-out") })];
 }
 
-for (const item of document.querySelectorAll<HTMLElement>(".entry-latest [data-suffix]")) {
+for (const item of document.querySelectorAll<HTMLElement>(".entry-featured [data-suffix]")) {
   const show = () => setWord(item.dataset.suffix || site);
   item.addEventListener("mouseenter", show);
   item.addEventListener("focusin", show);

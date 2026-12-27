@@ -8,7 +8,7 @@ const { project, language, order, elementId } = Astro.props as {
 };
 const linked = "urls" in project;
 const Card = linked ? "a" : "article";
-const link = linked ? { id: `project-${project.slug}`, href: project.urls[language], "data-f": "F-03", "data-slug": project.slug, "data-item": true } : {};
+const link = linked ? { href: project.urls[language], "data-f": "F-03", "data-slug": project.slug, "data-item": true } : {};
 const name = linked ? project.locales[language].name : project.name;
 // 図解の作品は一言だけでは何のツールか伝わらないので、一言の代わりに展示と同じ説明を出す
 const summary = !linked ? project.body[language]
@@ -16,7 +16,8 @@ const summary = !linked ? project.body[language]
 const shot = linked ? project.screenshot : project.cover;
 const image = linked ? `/media/${project.slug}-${screenshotWidths(shot.width)[0]}.webp` : `/archives/${project.slug}.webp`;
 ---
-<li>
+{/* 詳細から戻る先は、押せるカードではなく外側に置く。カードに置くと、戻ったときにフォーカスの枠が残る */}
+<li id={linked ? `project-${project.slug}` : undefined}>
   <Card class="mini-card" data-id={elementId} {...link}>
     <span class="mini-art">
       <span class={!linked || isIllustrated(project) ? "illustrated-cover" : "browser-frame mini-thumb"}>

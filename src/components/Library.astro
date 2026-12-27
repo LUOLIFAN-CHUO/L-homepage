@@ -11,23 +11,24 @@ const cards = [...others, ...content.archives];
 const total = exhibits.length + cards.length;
 ---
 <section class="screen is-active" id="S-02" data-f="F-02">
-  <div class="container page">
+  <div class="container library-head">
     <div class="page-head rise">
       <h1 class="page-title" data-id="S-02.E-01">{text.library}</h1>
       <p class="page-count" data-id="S-02.E-02">{total > 0 && text.count(total)}</p>
     </div>
-    {exhibits.length > 0 ? (
-      <ul class="exhibit-list rise" data-id="S-02.E-03" data-f="F-02">
-        {exhibits.map((project, index) => <Exhibit project={project} language={language} order={index + 1} elementId={`S-02.E-03.${index + 1}`} />)}
-      </ul>
-    ) : !total && <p class="notice rise" data-id="S-02.E-04">{text.empty}</p>}
-    {cards.length > 0 && (
-      <div id="more" class="more rise" data-id="S-02.E-05">
-        <h2 class="more-title" data-id="S-02.E-06">{text.more}</h2>
-        <ul class="mini-list" data-id="S-02.E-07" data-f="F-02">
-          {cards.map((project, index) => <MiniCard project={project} language={language} order={exhibits.length + index + 1} elementId={`S-02.E-07.${index + 1}`} />)}
-        </ul>
-      </div>
-    )}
+    {!total && <p class="notice rise" data-id="S-02.E-04">{text.empty}</p>}
   </div>
+  {exhibits.length > 0 && (
+    <ul data-id="S-02.E-03" data-f="F-02">
+      {exhibits.map((project, index) => <Exhibit project={project} language={language} order={index + 1} elementId={`S-02.E-03.${index + 1}`} />)}
+    </ul>
+  )}
+  {cards.length > 0 && (
+    <div class="container more" data-id="S-02.E-05">
+      <h2 class="sr-only" data-id="S-02.E-06">{text.more}</h2>
+      <ul class="mini-list rise" data-id="S-02.E-07" data-f="F-02">
+        {cards.map((project, index) => <MiniCard project={project} language={language} order={exhibits.length + index + 1} elementId={`S-02.E-07.${index + 1}`} />)}
+      </ul>
+    </div>
+  )}
 </section>

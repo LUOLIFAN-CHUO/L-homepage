@@ -1,65 +1,68 @@
 ---
+import "../styles/exhibit.css";
 import MarkedName from "./MarkedName.astro";
+import PlateArt from "./PlateArt.astro";
 import { isIllustrated, mobileShotWidth, screenshotWidths, type Language, type Project } from "../content/model.ts";
 import { copy, externalTarget } from "../site/copy.ts";
+import { plates } from "../site/plates.ts";
 
-// 入口では「最新の項目」の h2 の下に置くので、名前の見出しを h3 にし、画像を先に読まない
+// 入口では「主なプロジェクト」の h2 の下に置くので、名前の見出しを h3 にし、画像を先に読まない
 const { project, language, order, elementId, heading = "h2", eager = order === 1 } = Astro.props as {
   project: Project; language: Language; order: number; elementId: string; heading?: "h2" | "h3"; eager?: boolean;
 };
 const Heading = heading;
 const text = copy[language];
 const { name, tagline, points } = project.locales[language];
+// 口絵のある作品は画面の端から端まで使う。無い作品は、左に文字、右に挿絵を本文の幅に並べる
+const plate = project.slug in plates;
 const illustrated = isIllustrated(project);
-const openLabel = project.gallery ? text.viewScreens : text.open;
+const loading = eager ? "eager" : "lazy";
 const shot = project.screenshot;
 const widths = screenshotWidths(shot.width);
 const file = (width: number) => `/media/${project.slug}-${width}.webp`;
-const phone = shot.mobile && {
+const phone = !illustrated && shot.mobile && {
   width: Math.min(mobileShotWidth, shot.mobile.width),
   height: Math.round(shot.mobile.height * Math.min(mobileShotWidth, shot.mobile.width) / shot.mobile.width),
 };
 ---
-<li>
-  <article class:list={["exhibit", { "is-flipped": order % 2 === 0, illustrated }]} data-id={elementId} data-item
-           id={`project-${project.slug}`} tabindex="-1"
+<li class:list={{ container: !plate }}>
+  <article class:list={["exhibit", plate ? `plate plate-${project.slug}` : "feature"]} data-id={elementId} data-item
+           id={`project-${project.slug}`}
            data-suffix={name.startsWith("L-") ? name.slice(2) : undefined}>
-    <div class={illustrated ? "illustrated-cover" : "exhibit-stage"}>
-      <div class={illustrated ? undefined : "browser-frame"}>
-        <img src={file(widths[0])} srcset={widths.map((width) => `${file(width)} ${width}w`).join(", ")}
-             sizes={illustrated ? "(max-width: 767px) calc(100vw - 40px), 675px" : "(max-width: 767px) calc(100vw - 80px), 560px"}
-             width={shot.width} height={shot.height} alt={shot.alt[language]}
-             loading={eager ? "eager" : "lazy"} decoding="async" />
-      </div>
-      {!illustrated && phone && (
-        <div class="exhibit-phone" aria-hidden="true">
-          <img src={`/media/${project.slug}-mobile.webp`} width={phone.width} height={phone.height} alt=""
-               loading={eager ? "eager" : "lazy"} decoding="async" />
-        </div>
-      )}
-    </div>
-    <div class="exhibit-info">
-      <p class="item-no"><span class="item-order">{String(order).padStart(2, "0")}</span><span class="kind-tag">{project.cardLabel?.[language] ?? text.project}</span></p>
-      <Heading class:list={["item-name exhibit-name", { "long-name": illustrated && name.length > 12 }]}><MarkedName name={name} /></Heading>
-      <p class="exhibit-tagline">{tagline}</p>
-      {illustrated ? (
-        <p class="cover-intro">{points[1].text}</p>
-      ) : (
-        <dl class="exhibit-points">
-          {points.map((point) => <div><dt>{point.label}</dt><dd>{point.text}</dd></div>)}
-        </dl>
-      )}
-      <div class="exhibit-foot">
-        <a class="btn-primary exhibit-open" href={project.urls[language]} data-f="F-03" data-slug={project.slug} aria-label={`${name} · ${openLabel}`}>
-          <span>{openLabel}</span><span class="arrow" aria-hidden="true">→</span>
-        </a>
-        {project.liveUrl && (
-          <a class="text-link exhibit-live" href={project.liveUrl} data-f="F-03" aria-label={`${name} · ${text.live}`} {...externalTarget(project.liveUrl)}>
-            {text.live}<span aria-hidden="true">↗</span>
+    {plate && <div class="plate-art"><PlateArt slug={project.slug} {language} {eager} /></div>}
+    <div class:list={{ container: plate }}>
+      <div class="exhibit-text">
+        <p class="item-no"><span class="item-order">{String(order).padStart(2, "0")}</span><span class="kind-tag">{project.cardLabel?.[language] ?? text.project}</span></p>
+        <Heading class="item-name exhibit-name"><MarkedName name={name} /></Heading>
+        <p class="exhibit-tagline">{tagline}</p>
+        <p class="exhibit-intro">{points[1].text}</p>
+        <div class="exhibit-links">
+          <a class="exhibit-link exhibit-open" href={project.urls[language]} data-f="F-03" data-slug={project.slug} aria-label={`${name} · ${text.open}`}>
+            {text.open}<span class="arrow" aria-hidden="true">→</span>
           </a>
-        )}
-        {!illustrated && <p class="exhibit-tech">{project.technologies.slice(0, 3).join(" · ")}</p>}
+          {project.liveUrl && (
+            <a class="exhibit-link exhibit-live" href={project.liveUrl} data-f="F-03" aria-label={`${name} · ${text.live}`} {...externalTarget(project.liveUrl)}>
+              {text.live}<span class="arrow" aria-hidden="true">↗</span>
+            </a>
+          )}
+        </div>
       </div>
     </div>
+    {!plate && (
+      <div class="feature-art">
+        <div class={illustrated ? "illustrated-cover" : "browser-frame"}>
+          <img src={file(widths[0])} srcset={widths.map((width) => `${file(width)} ${width}w`).join(", ")}
+               sizes="(max-width: 767px) calc(100vw - 40px), min(50vw, 567px)"
+               width={shot.width} height={shot.height} alt={shot.alt[language]} loading={loading} decoding="async" />
+        </div>
+        {phone && (
+          <div class="exhibit-phone" aria-hidden="true">
+            <img src={`/media/${project.slug}-mobile.webp`} width={phone.width} height={phone.height} alt="" loading={loading} decoding="async" />
+          </div>
+        )}
+      </div>
+    )}
+    {/* 絵のどこを押しても詳細へ進める。読み上げとキーボードには、文字のある「詳細」だけを渡す */}
+    <a class="exhibit-hit" href={project.urls[language]} tabindex="-1" aria-hidden="true"></a>
   </article>
 </li>

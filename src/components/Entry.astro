@@ -2,16 +2,19 @@
 import Cat from "./Cat.astro";
 import EntryArt from "./EntryArt.astro";
 import Exhibit from "./Exhibit.astro";
-import { libraryOrder, pagePath, type Language, type SiteContent } from "../content/model.ts";
+import { entryLimit, libraryOrder, pagePath, type Language, type SiteContent } from "../content/model.ts";
 import { copy } from "../site/copy.ts";
 
 const { content, language } = Astro.props as { content: SiteContent; language: Language };
 const { profile } = content;
 const text = copy[language];
-// ライブラリの先頭と同じ展示を、新しい順に最大 2 件
-const { exhibits: latest, others } = libraryOrder(content.projects, language);
+// 一覧の先頭と同じ展示を 2 件まで見せ、続きは一覧の 3 件目へ送る
+const { exhibits, others } = libraryOrder(content.projects, language);
+const listed = [...exhibits, ...others];
+const shown = listed.slice(0, entryLimit);
+const next = listed[entryLimit];
 // 空白の本に名前が刷られる作品。大きな「L-」に続けられる、一覧に載っているものだけ
-const works = [...latest, ...others].filter((project) => project.locales[language].name.startsWith("L-"))
+const works = listed.filter((project) => project.locales[language].name.startsWith("L-"))
   .map((project) => ({ suffix: project.locales[language].name.slice(2), href: project.urls[language] }));
 ---
 <section class="screen is-active" id="S-01" data-f="F-01">
@@ -61,18 +64,20 @@ const works = [...latest, ...others].filter((project) => project.locales[languag
         </div>
       </div>
     </div>
-    {latest.length > 0 && (
-      <div class="container entry-latest rise" data-id="S-01.E-07">
-        <div class="section-head"><h2 class="section-label" data-id="S-01.E-08">{text.latest}</h2></div>
-        <ul class="exhibit-list" data-id="S-01.E-09" data-f="F-01">
-          {latest.map((project, index) => (
+    {shown.length > 0 && (
+      <div class="entry-featured rise" data-id="S-01.E-07">
+        <div class="container section-head"><h2 class="section-label" data-id="S-01.E-08">{text.featured}</h2></div>
+        <ul data-id="S-01.E-09" data-f="F-01">
+          {shown.map((project, index) => (
             <Exhibit project={project} language={language} order={index + 1} elementId={`S-01.E-09.${index + 1}`} heading="h3" eager={false} />
           ))}
         </ul>
-        {(others.length > 0 || content.archives.length > 0) && (
-          <a class="text-link entry-more" href={pagePath(language, "/library/#more")} data-id="S-01.E-12" data-f="F-02">
-            {text.more}<span aria-hidden="true">→</span>
-          </a>
+        {(next || content.archives.length > 0) && (
+          <div class="container">
+            <a class="text-link entry-more" href={pagePath(language, "/library/") + (next ? `#project-${next.slug}` : "")} data-id="S-01.E-12" data-f="F-02">
+              {text.more}<span aria-hidden="true">→</span>
+            </a>
+          </div>
         )}
       </div>
     )}

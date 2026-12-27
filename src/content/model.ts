@@ -50,12 +50,15 @@ export interface Project extends ProjectIdentity {
   };
 }
 
-/** 一覧でブラウザの枠ではなく挿絵として見せるか */
+/** 一覧と入口でブラウザの枠ではなく挿絵として見せるか */
 export function isIllustrated(project: Pick<Project, "gallery" | "figures">): boolean {
   return Boolean(project.gallery || project.figures);
 }
 
-export const exhibitLimit = 2;
+/** 大きく見せる作品と、その順番。ここに無い作品は、新しい順に小さなカードで続く（ADR-025） */
+export const featured = ["l-iving", "l-lmap", "resident-portal", "l-github-trending-ja"];
+/** 入口に出す件数。featured の作品がこれに満たないときは、新しい作品で補う */
+export const entryLimit = 2;
 export const pointRange = { min: 2, max: 3 } as const;
 
 /** 履歴の 1 行。期間は表示用の文字列（例: 2026.10 –）。note は「インターン」「受講中」などの短い札 */
@@ -141,14 +144,17 @@ export function sortedProjects(projects: readonly Project[], language: Language)
     || (a.slug < b.slug ? -1 : Number(a.slug !== b.slug)));
 }
 
-/** 入口と一覧に掲載する項目を新しい順に並べ、先頭 exhibitLimit 件を展示する。 */
+/** 入口と一覧に掲載する項目を、大きく見せる展示と、新しい順の小さなカードに分ける */
 export function libraryOrder(projects: readonly Project[], language: Language): { exhibits: Project[]; others: Project[] } {
-  const sorted = sortedProjects(projects.filter((project) => !project.unlisted), language);
-  return { exhibits: sorted.slice(0, exhibitLimit), others: sorted.slice(exhibitLimit) };
+  const listed = sortedProjects(projects.filter((project) => !project.unlisted), language);
+  const chosen = featured.flatMap((slug) => listed.find((project) => project.slug === slug) ?? []);
+  const ordered = [...new Set([...chosen, ...listed])];
+  const size = Math.max(chosen.length, entryLimit);
+  return { exhibits: ordered.slice(0, size), others: ordered.slice(size) };
 }
 
 export function screenshotWidths(width: number): number[] {
-  return [...new Set([Math.min(640, width), Math.min(1280, width)])];
+  return [...new Set([640, 960, 1280].map((size) => Math.min(size, width)))];
 }
 
 export const mobileShotWidth = 360;
