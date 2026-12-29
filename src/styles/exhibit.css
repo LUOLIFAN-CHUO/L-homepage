@@ -51,10 +51,9 @@
 /* ---------- 口絵 ---------- */
 .exhibit { position: relative; isolation: isolate; }
 .plate { overflow: hidden; }
-/* 口絵が続くところは、紙の色を帯に残して色どうしを離す */
-li:has(> .plate) + li:has(> .plate) { margin-top: var(--space-4); }
 .plate .container { position: relative; }
-.plate-l-kabu { background: #111314; }
+/* 上は L-iving の床の茶、下は L-LMap の紺。間を L-Kabu の黒でつなぐ */
+.plate-l-kabu { background: linear-gradient(#3E2416, #2B1C15 16%, #1C1614 34%, #131313 56%, #090D14); }
 .plate-l-iving { background: #EDC27B; }
 .plate-l-lmap { background: #090D14; }
 /* L-GitTok の画面と同じ、薄紫から生成りへの地 */
@@ -73,11 +72,18 @@ li:has(> .plate) + li:has(> .plate) { margin-top: var(--space-4); }
 .heat { position: relative; width: 100%; height: 100%; }
 .heat-map { position: absolute; inset: 0; }
 .heat-narrow { display: none; }
-.heat-tile { position: absolute; display: flex; flex-direction: column; padding: 12px 14px; overflow: hidden; background: var(--tone); border: solid #111314; border-width: 0 0 2px 2px; color: #fff; white-space: nowrap; }
+.heat-tile { position: absolute; display: flex; flex-direction: column; padding: 12px 14px; overflow: hidden; background: var(--tone); border: solid #17130F; border-width: 0 0 2px 2px; color: #fff; white-space: nowrap; }
 .heat-name { font-size: var(--text-sm); font-weight: var(--font-weight-medium); line-height: 1.4; }
 .heat-rate { font-size: max(22px, var(--size)); font-weight: var(--font-weight-bold); line-height: 1.15; letter-spacing: -.02em; }
 .heat-rate i { margin-right: .12em; font-size: .62em; font-style: normal; vertical-align: .12em; }
 .heat-part { font-size: var(--text-xs); line-height: 1.5; }
+
+/* 口絵の境目。色どうしが直接触れないように、下の端を次の色へ溶かす（ADR-026）。
+   L-iving の床は茶へ。紺で終わる口絵の次が紙の色なら、夕暮れの色を通って紙へ戻る */
+.plate-l-iving::after, .plate-l-lmap::after, li:last-child > .plate-l-kabu::after { content: ""; position: absolute; inset: auto 0 0; pointer-events: none; }
+.plate-l-iving::after { height: 170px; background: linear-gradient(rgb(62 36 22 / 0) 0%, rgb(62 36 22 / 0.04) 19%, rgb(62 36 22 / 0.12) 35%, rgb(62 36 22 / 0.25) 50%, rgb(62 36 22 / 0.44) 65%, rgb(62 36 22 / 0.65) 78%, rgb(62 36 22 / 0.85) 89%, rgb(62 36 22 / 1) 100%); }
+.plate-l-lmap::after, li:last-child > .plate-l-kabu::after { height: 200px; background: linear-gradient(#090D14 0%, #0A0E15 4%, #0B0F17 8%, #0E121B 12%, #121620 17%, #161A27 21%, #1B1F2E 25%, #212537 29%, #282C40 33%, #38374A 38%, #474355 42%, #585061 46%, #685C6C 50%, #7F7179 54%, #968687 58%, #AC9A94 62%, #C1ADA0 67%, #CBB8A9 71%, #D2C2B0 75%, #D9CAB7 79%, #DFD1BD 83%, #E3D7C1 88%, #E7DBC5 92%, #E9DEC7 96%, #EADFC8 100%); }
+.plate-l-github-trending-ja::before { content: ""; position: absolute; inset: 0 0 auto; height: 140px; background: linear-gradient(#EADFC8, rgb(234 223 200 / .75) 30%, rgb(234 223 200 / .3) 65%, transparent); pointer-events: none; }
 
 /* 写真と「＋」。位置は写真に対する割合なので、切り取っても商品からずれない */
 .photo { position: absolute; inset-block: 0; right: 0; height: 100%; aspect-ratio: 1942 / 809; }
@@ -100,8 +106,12 @@ li:has(> .plate) + li:has(> .plate) { margin-top: var(--space-4); }
   .plate .container { width: 100%; }
   .plate .exhibit-text { width: 340px; }
   /* 文字は本文の左端に置き、ヒートマップは文字の右に、地の色の縁を残して置く */
-  .plate-l-kabu { height: clamp(600px, 42vw, 760px); }
-  .plate-l-kabu .plate-art { position: absolute; inset: 40px 40px 40px calc(50vw - 172px); }
+  .plate-l-kabu { --below: 0px; height: calc(clamp(640px, 45vw, 800px) + var(--below)); }
+  .plate-l-kabu .plate-art { position: absolute; inset: 56px 40px calc(56px + var(--below)) calc(50vw - 172px); }
+  .plate-l-kabu .container { padding-bottom: var(--below); }
+  /* 紙へ戻る分だけ、下を延ばす */
+  li:last-child > .plate-l-kabu { --below: 170px; }
+  .plate-l-lmap { padding-bottom: 170px; }
   .plate-l-iving { min-height: 0; height: clamp(540px, 41.66vw, 600px); }
   .plate-l-iving .plate-art { position: absolute; inset: 0; z-index: -1; }
   .plate-l-iving .exhibit-text { width: clamp(288px, 21.4vw, 328px); }
@@ -123,7 +133,11 @@ li:has(> .plate) + li:has(> .plate) { margin-top: var(--space-4); }
   .plate { display: grid; row-gap: var(--space-8); padding-block: var(--space-12); }
   .plate .container { grid-row: 1; width: 100%; }
   .plate .exhibit-text { --from: 0deg; }
+  .plate-l-iving::after { height: 15vw; }
+  .plate-l-lmap::after, li:last-child > .plate-l-kabu::after { height: 150px; }
+  .plate-l-lmap { padding-bottom: 190px; }
   .plate-l-kabu { padding-bottom: var(--space-4); }
+  li:last-child > .plate-l-kabu { padding-bottom: 170px; }
   .plate-l-kabu .plate-art { height: clamp(400px, 60vw, 560px); margin-inline: var(--space-4); }
   .plate-l-iving { padding-bottom: 0; row-gap: 0; }
   .plate-l-iving .plate-art { position: relative; height: 62vw; }
