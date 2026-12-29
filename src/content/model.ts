@@ -56,7 +56,7 @@ export function isIllustrated(project: Pick<Project, "gallery" | "figures">): bo
 }
 
 /** 大きく見せる作品と、その順番。ここに無い作品は、新しい順に小さなカードで続く（ADR-025 / ADR-026） */
-export const featured = ["l-kabu", "l-iving", "l-lmap", "resident-portal", "l-github-trending-ja"];
+export const featured = ["l-iving", "l-kabu", "l-lmap", "resident-portal", "l-github-trending-ja"];
 /** 入口に出す件数。featured の作品がこれに満たないときは、新しい作品で補う */
 export const entryLimit = 2;
 export const pointRange = { min: 2, max: 3 } as const;

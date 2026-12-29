@@ -1,7 +1,7 @@
 # ADR-025: 見せたい作品を先頭に固定し、画面の幅いっぱいの口絵で見せる
 
 ## Status
-Accepted（先頭の順番は [ADR-026](ADR-026-heatmap-plate-with-fictional-numbers-first.md) で改めた）
+Accepted（順番と口絵の間の余白は [ADR-026](ADR-026-heatmap-plate-with-fictional-numbers-first.md) で改めた）
 
 ## Date
 2026-12-27

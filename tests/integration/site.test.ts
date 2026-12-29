@@ -428,7 +428,7 @@ test("leads with the chosen five in order and opens the rest from small cards in
     assert.match(about, /<span class="credential-seal">101<\/span>/);
     const home = await readFile(join(dir, "index.html"), "utf8");
     const order = (page: string) => [...page.matchAll(/ id="project-([^"]+)"/g)].map(([, slug]) => slug);
-    const chosen = ["l-kabu", "l-iving", "l-lmap", "resident-portal", "l-github-trending-ja"];
+    const chosen = ["l-iving", "l-kabu", "l-lmap", "resident-portal", "l-github-trending-ja"];
     assert.deepEqual(order(library), [...chosen, "team-memory", "l-home", "fixture", "ai-news-bot"]);
     assert.deepEqual(order(home), chosen.slice(0, 2));
     assert.equal(library.match(/<article class="exhibit plate /g)?.length, 4);

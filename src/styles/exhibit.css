@@ -51,6 +51,8 @@
 /* ---------- 口絵 ---------- */
 .exhibit { position: relative; isolation: isolate; }
 .plate { overflow: hidden; }
+/* 口絵が続くところは、紙の色を帯に残して色どうしを離す */
+li:has(> .plate) + li:has(> .plate) { margin-top: var(--space-4); }
 .plate .container { position: relative; }
 .plate-l-kabu { background: #111314; }
 .plate-l-iving { background: #EDC27B; }
@@ -97,9 +99,9 @@
   .plate > * { grid-area: 1 / 1; }
   .plate .container { width: 100%; }
   .plate .exhibit-text { width: 340px; }
-  /* 文字は本文の左端に置き、ヒートマップは文字の右から画面の端まで使い切る */
+  /* 文字は本文の左端に置き、ヒートマップは文字の右に、地の色の縁を残して置く */
   .plate-l-kabu { height: clamp(600px, 42vw, 760px); }
-  .plate-l-kabu .plate-art { position: absolute; inset: 0 0 0 calc(50vw - 172px); }
+  .plate-l-kabu .plate-art { position: absolute; inset: 40px 40px 40px calc(50vw - 172px); }
   .plate-l-iving { min-height: 0; height: clamp(540px, 41.66vw, 600px); }
   .plate-l-iving .plate-art { position: absolute; inset: 0; z-index: -1; }
   .plate-l-iving .exhibit-text { width: clamp(288px, 21.4vw, 328px); }
@@ -121,8 +123,8 @@
   .plate { display: grid; row-gap: var(--space-8); padding-block: var(--space-12); }
   .plate .container { grid-row: 1; width: 100%; }
   .plate .exhibit-text { --from: 0deg; }
-  .plate-l-kabu { padding-bottom: 0; }
-  .plate-l-kabu .plate-art { height: clamp(400px, 60vw, 560px); }
+  .plate-l-kabu { padding-bottom: var(--space-4); }
+  .plate-l-kabu .plate-art { height: clamp(400px, 60vw, 560px); margin-inline: var(--space-4); }
   .plate-l-iving { padding-bottom: 0; row-gap: 0; }
   .plate-l-iving .plate-art { position: relative; height: 62vw; }
   .plate-l-iving .photo img { mask-image: linear-gradient(transparent, #000 20%); }
