@@ -2,6 +2,7 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { FigureSet, SiteContent } from "../src/content/model.ts";
 import { copy } from "../src/site/copy.ts";
+import { buyLabel, stocks } from "../src/site/heatmap.ts";
 import { plates } from "../src/site/plates.ts";
 import { residentPortal } from "../src/site/resident-portal.ts";
 import { teamMemory } from "../src/site/team-memory.ts";
@@ -15,7 +16,9 @@ const figureCopy: Record<FigureSet, unknown> = { "team-memory": teamMemory, "res
 
 function siteCharacters(content: SiteContent): number[] {
   const figures = JSON.stringify(content.projects.map((project) => project.figures && figureCopy[project.figures]));
-  const text = JSON.stringify(content) + JSON.stringify(copy) + JSON.stringify(plates) + figures + "日本語中文©—←→↗’";
+  // 口絵の文字は、載せている作品の分だけを集める
+  const art = JSON.stringify(content.projects.map(({ slug }) => [plates[slug], slug === "l-kabu" && [buyLabel, stocks, "▲▼"]]));
+  const text = JSON.stringify(content) + JSON.stringify(copy) + art + figures + "日本語中文©—←→↗’";
   const points = new Set(Array.from(text, (character) => character.codePointAt(0)!));
   for (let point = 32; point <= 126; point++) points.add(point);
   return [...points].filter((point) => point >= 32).sort((a, b) => a - b);

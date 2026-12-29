@@ -1,0 +1,21 @@
+---
+import type { Language } from "../content/model.ts";
+import { buyLabel, squarify, stocks, tone } from "../site/heatmap.ts";
+
+// デモと同じ数字（架空）と同じ計算で並べる。広い画面と狭い画面で縦横の比が違うので、2 枚を作って切り替える
+const { language, alt } = Astro.props as { language: Language; alt: string };
+const maps = [{ name: "wide", W: 1000, H: 640 }, { name: "narrow", W: 390, H: 400 }] as const;
+---
+<div class="heat" role="img" aria-label={alt}>
+  {maps.map(({ name, W, H }) => (
+    <div class={`heat-map heat-${name}`} aria-hidden="true">
+      {squarify(name === "wide" ? stocks : stocks.slice(0, 6), W, H).map(({ stock, x, y, w, h }) => (
+        <div class="heat-tile" style={`left:${x / W * 100}%;top:${y / H * 100}%;width:${w / W * 100}%;height:${h / H * 100}%;--tone:${tone(stock.up / 50)};--size:${Math.min(w * .19, Math.sqrt(w * h) * .2, 76).toFixed(1)}px`}>
+          <span class="heat-name">{stock.name[language]}</span>
+          <span class="heat-rate"><i>{stock.up >= 25 ? "▲" : "▼"}</i>{stock.up * 2}%</span>
+          <span class="heat-part">{buyLabel[language]} {stock.up}/50</span>
+        </div>
+      ))}
+    </div>
+  ))}
+</div>

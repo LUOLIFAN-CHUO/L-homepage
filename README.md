@@ -14,6 +14,7 @@ L-ibrary は、フルスタックエンジニア LUO Lifan のポートフォリ
 
 ## ほかの作品
 
+- **[L-Kabu](https://l-ibrary.pages.dev/library/l-kabu/)**　個人投資家の声を銘柄ごとに見渡すヒートマップの設計案です。数字と発言は架空です。[ヒートマップを開く ↗](https://luolifan-chuo.github.io/market-atlas-demo/)
 - **[L-iving](https://l-ibrary.pages.dev/library/l-iving/)**　部屋の写真の「＋」から商品を選べる、架空のインテリアショップです。[店を見てまわる ↗](https://luolifan-chuo.github.io/mello-home/)
 - **[L-LMap](https://l-ibrary.pages.dev/library/l-lmap/)**　54 の AI モデルを、得点と料金で見比べるダッシュボードです。[グラフを動かす ↗](https://luolifan-chuo.github.io/model-atlas/)
 - **[Resident Portal](https://l-ibrary.pages.dev/library/resident-portal/)**　オフィスビルのテナントの質問に、マニュアルを引用して答える AI チャットです。緊急時は回答の生成を待たずに連絡先を表示します。

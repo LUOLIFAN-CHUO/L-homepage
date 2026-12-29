@@ -6,8 +6,15 @@ interface Plate {
   tag?: { name: Localized<string>; price: string };
 }
 
-/** 画面の幅いっぱいの口絵で見せる作品（ADR-025）。画像は public/plates/、組み方は PlateArt.astro に置く */
+/** 画面の幅いっぱいの口絵で見せる作品（ADR-025）。画像は public/plates/、組み方は PlateArt.astro に置く。L-Kabu だけは画像を使わず、heatmap.ts から描く */
 export const plates: Record<string, Plate | undefined> = {
+  "l-kabu": {
+    alt: {
+      ja: "銘柄ごとの四角を、買いの割合に応じて赤と緑に塗り分けたヒートマップ。数字は架空",
+      en: "A heatmap of stocks, colored red to green by share of buys. The numbers are made up",
+      zh: "按看涨比例涂成红绿两色的股票热力图，数字是虚构的",
+    },
+  },
   "l-iving": {
     alt: {
       ja: "黄色い壁の部屋に、青いソファとオレンジのランプを置いた写真。商品に「＋」が付いている",

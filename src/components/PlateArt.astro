@@ -1,13 +1,15 @@
 ---
+import Heatmap from "./Heatmap.astro";
 import type { Language } from "../content/model.ts";
 import { plates } from "../site/plates.ts";
 
-// 口絵の絵。L-iving は店の写真と「＋」、L-LMap は実際のグラフ、L-GitTok は実際のカードの束
+// 口絵の絵。L-Kabu はデモと同じヒートマップ、L-iving は店の写真と「＋」、L-LMap は実際のグラフ、L-GitTok は実際のカードの束
 const { slug, language, eager } = Astro.props as { slug: string; language: Language; eager: boolean };
 const { alt, tag } = plates[slug]!;
 const folder = `/plates/${slug}`;
 const loading = eager ? "eager" : "lazy";
 ---
+{slug === "l-kabu" && <Heatmap {language} alt={alt[language]} />}
 {slug === "l-iving" && (
   <div class="photo">
     <picture>

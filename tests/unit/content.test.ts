@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { squarify, stocks } from "../../src/site/heatmap.ts";
 import { bodySections, featured, libraryOrder, projectPath, parseSections, validPublishedOn, type Project } from "../../src/content/model.ts";
 
 test("preserves the three permanent project routes", () => {
@@ -49,4 +50,16 @@ test("splits a project body into headed sections and keeps plain paragraphs", ()
     { heading: "課題", paragraphs: ["一つ目", "二つ目"] },
     { heading: "工夫", paragraphs: ["三つ目"] },
   ]);
+});
+
+test("fills the heatmap with tiles sized by the number of predictions", () => {
+  const total = stocks.reduce((sum, { volume }) => sum + volume, 0);
+  for (const [width, height] of [[1000, 640], [390, 400]]) {
+    const tiles = squarify(stocks, width, height);
+    assert.equal(tiles.length, stocks.length);
+    for (const { stock, x, y, w, h } of tiles) {
+      assert.ok(Math.abs(w * h - stock.volume / total * width * height) < 1e-6);
+      assert.ok(x >= 0 && y >= 0 && x + w <= width + 1e-6 && y + h <= height + 1e-6);
+    }
+  }
 });

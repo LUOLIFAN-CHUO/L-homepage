@@ -16,6 +16,7 @@
    縁は、絵のある側（--from）に絵の色（--tint）が映り、離れるほど薄くなる */
 @property --reach { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
 .exhibit-text { --from: 300deg; --tint: #C4311A; --rim: rgb(28 26 23 / .14); --far: rgb(28 26 23 / .24); --fill: rgb(255 253 247 / .42); --chip: rgb(255 253 247 / .8); }
+.plate-l-kabu .exhibit-text { --from: 60deg; --tint: #F0657A; --rim: rgb(255 255 255 / .13); --far: rgb(88 200 150 / .55); --fill: rgb(255 255 255 / .06); --chip: rgb(178 56 72 / .62); }
 .plate-l-iving .exhibit-text { --tint: #1F4FC4; --rim: rgb(255 255 255 / .36); --far: rgb(255 253 245 / .8); --fill: rgb(255 246 224 / .38); --chip: rgb(255 252 243 / .76); }
 .plate-l-lmap .exhibit-text { --from: 60deg; --tint: #46E0D0; --rim: rgb(140 190 230 / .13); --far: rgb(140 190 230 / .2); --fill: rgb(140 190 230 / .08); --chip: rgb(70 214 220 / .2); }
 .plate-l-github-trending-ja .exhibit-text { --from: 60deg; --tint: #C77A0A; --rim: rgb(255 255 255 / .4); --far: rgb(255 255 255 / .72); --fill: rgb(255 255 255 / .34); --chip: rgb(255 255 255 / .78); }
@@ -51,16 +52,30 @@
 .exhibit { position: relative; isolation: isolate; }
 .plate { overflow: hidden; }
 .plate .container { position: relative; }
+.plate-l-kabu { background: #111314; }
 .plate-l-iving { background: #EDC27B; }
 .plate-l-lmap { background: #090D14; }
 /* L-GitTok の画面と同じ、薄紫から生成りへの地 */
 .plate-l-github-trending-ja { background: radial-gradient(46% 90% at 100% 8%, #EBDCC6, transparent), radial-gradient(40% 80% at 4% 100%, #E3CDD2, transparent), #C5C8EA; }
-.plate:not(.plate-l-lmap) .exhibit-text { --mark: var(--color-main-700); }
-.plate:not(.plate-l-lmap) .item-no::after { border-color: rgb(28 26 23 / .28); }
-.plate:not(.plate-l-lmap) :is(.exhibit-intro, .kind-tag) { color: #37312A; }
+.plate:not(.plate-l-lmap, .plate-l-kabu) .exhibit-text { --mark: var(--color-main-700); }
+.plate:not(.plate-l-lmap, .plate-l-kabu) .item-no::after { border-color: rgb(28 26 23 / .28); }
+.plate:not(.plate-l-lmap, .plate-l-kabu) :is(.exhibit-intro, .kind-tag) { color: #37312A; }
 .plate-l-lmap .exhibit-text { --mark: #E0603F; color: #F3EBDB; }
 .plate-l-lmap .item-no::after { border-color: #2B3644; }
 .plate-l-lmap :is(.exhibit-intro, .kind-tag) { color: #C9BFA9; }
+.plate-l-kabu .exhibit-text { --mark: #E8705A; color: #F3EBDB; }
+.plate-l-kabu .item-no::after { border-color: #34393B; }
+.plate-l-kabu :is(.exhibit-intro, .kind-tag) { color: #C9C3B6; }
+
+/* ヒートマップ。四角の位置と大きさは Heatmap.astro が割合で決めるので、枠がどの大きさでも隙間ができない */
+.heat { position: relative; width: 100%; height: 100%; }
+.heat-map { position: absolute; inset: 0; }
+.heat-narrow { display: none; }
+.heat-tile { position: absolute; display: flex; flex-direction: column; padding: 12px 14px; overflow: hidden; background: var(--tone); border: solid #111314; border-width: 0 0 2px 2px; color: #fff; white-space: nowrap; }
+.heat-name { font-size: var(--text-sm); font-weight: var(--font-weight-medium); line-height: 1.4; }
+.heat-rate { font-size: max(22px, var(--size)); font-weight: var(--font-weight-bold); line-height: 1.15; letter-spacing: -.02em; }
+.heat-rate i { margin-right: .12em; font-size: .62em; font-style: normal; vertical-align: .12em; }
+.heat-part { font-size: var(--text-xs); line-height: 1.5; }
 
 /* 写真と「＋」。位置は写真に対する割合なので、切り取っても商品からずれない */
 .photo { position: absolute; inset-block: 0; right: 0; height: 100%; aspect-ratio: 1942 / 809; }
@@ -82,6 +97,9 @@
   .plate > * { grid-area: 1 / 1; }
   .plate .container { width: 100%; }
   .plate .exhibit-text { width: 340px; }
+  /* 文字は本文の左端に置き、ヒートマップは文字の右から画面の端まで使い切る */
+  .plate-l-kabu { height: clamp(600px, 42vw, 760px); }
+  .plate-l-kabu .plate-art { position: absolute; inset: 0 0 0 calc(50vw - 172px); }
   .plate-l-iving { min-height: 0; height: clamp(540px, 41.66vw, 600px); }
   .plate-l-iving .plate-art { position: absolute; inset: 0; z-index: -1; }
   .plate-l-iving .exhibit-text { width: clamp(288px, 21.4vw, 328px); }
@@ -103,6 +121,8 @@
   .plate { display: grid; row-gap: var(--space-8); padding-block: var(--space-12); }
   .plate .container { grid-row: 1; width: 100%; }
   .plate .exhibit-text { --from: 0deg; }
+  .plate-l-kabu { padding-bottom: 0; }
+  .plate-l-kabu .plate-art { height: clamp(400px, 60vw, 560px); }
   .plate-l-iving { padding-bottom: 0; row-gap: 0; }
   .plate-l-iving .plate-art { position: relative; height: 62vw; }
   .plate-l-iving .photo img { mask-image: linear-gradient(transparent, #000 20%); }
@@ -123,6 +143,9 @@
 .exhibit-phone img { display: block; width: 100%; height: auto; }
 
 @media (max-width: 767px) {
+  .heat-wide { display: none; }
+  .heat-narrow { display: block; }
+  .heat-tile { padding: 10px 11px; }
   .feature { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); padding-block: var(--space-12); }
   .feature-art { grid-row: 1; }
   .feature .exhibit-text { --from: 180deg; }

@@ -407,17 +407,17 @@ test("local mode is preview-only and only stages the standalone L-home file when
   assert.equal(await readFile(join(stage, "public/demo/l-home.html"), "utf8"), "<title>Demo</title>");
 });
 
-test("leads with the chosen four in order and opens the rest from small cards in all languages", async (t) => {
+test("leads with the chosen five in order and opens the rest from small cards in all languages", async (t) => {
   const { root } = await fixture();
   t.after(() => rm(root, { recursive: true, force: true }));
-  const slugs = ["ai-news-bot", "l-github-trending-ja", "l-home", "l-homepage", "l-iving", "l-lmap", "resident-portal", "team-memory"];
+  const slugs = ["ai-news-bot", "l-github-trending-ja", "l-home", "l-homepage", "l-iving", "l-kabu", "l-lmap", "resident-portal", "team-memory"];
   for (const slug of slugs) {
     const path = "src/content/projects/" + slug;
     await cp(new URL("../../" + path, import.meta.url), join(root, path), { recursive: true });
   }
   await cp(new URL("../../src/content/profile.md", import.meta.url), join(root, "src/content/profile.md"));
   const options = {
-    root, now: new Date("2026-12-26T03:00:00Z"),
+    root, now: new Date("2026-12-29T03:00:00Z"),
     loadBaseline: async () => ({ entries: [identity("l-github-trending-ja"), identity("l-homepage")] }),
   };
   assert.equal(await runSite("build", [], options), 0);
@@ -428,10 +428,10 @@ test("leads with the chosen four in order and opens the rest from small cards in
     assert.match(about, /<span class="credential-seal">101<\/span>/);
     const home = await readFile(join(dir, "index.html"), "utf8");
     const order = (page: string) => [...page.matchAll(/ id="project-([^"]+)"/g)].map(([, slug]) => slug);
-    const chosen = ["l-iving", "l-lmap", "resident-portal", "l-github-trending-ja"];
+    const chosen = ["l-kabu", "l-iving", "l-lmap", "resident-portal", "l-github-trending-ja"];
     assert.deepEqual(order(library), [...chosen, "team-memory", "l-home", "fixture", "ai-news-bot"]);
     assert.deepEqual(order(home), chosen.slice(0, 2));
-    assert.equal(library.match(/<article class="exhibit plate /g)?.length, 3);
+    assert.equal(library.match(/<article class="exhibit plate /g)?.length, 4);
     assert.equal(library.match(/<article class="exhibit feature"/g)?.length, 1);
     assert.equal(library.match(/class="mini-card"/g)?.length, 4);
     // 口絵は見ている言語の画像を使い、絵のどこを押しても詳細へ進む
@@ -441,6 +441,10 @@ test("leads with the chosen four in order and opens the rest from small cards in
     const lang = prefix.slice(0, 2) || "ja";
     for (const src of [`l-lmap/${lang}.webp`, `l-github-trending-ja/1-${lang}.webp`]) assert.ok(pictures.includes(`/plates/${src}`), src);
     for (const slug of chosen) assert.match(library, new RegExp(`<a class="exhibit-hit" href="/${prefix}library/${slug}/" tabindex="-1" aria-hidden="true">`));
+    // L-Kabu の口絵は画像を使わず、広い画面用の 10 件と狭い画面用の 6 件を描く。架空であることを絵の説明と文の両方に書く
+    const kabu = library.split('id="project-l-kabu"')[1].split("</li>")[0];
+    assert.equal(kabu.match(/class="heat-tile"/g)?.length, 16);
+    assert.equal(kabu.match(/架空|made up|虚构/g)?.length, 2);
     const [bot, portal, status] = {
       "": ["社内 Bot の Web 版開発", "個人開発", "アプリとソースコードは非公開"],
       "en/": ["Internal bot web edition", "Solo project", "The app and source code are private"],
@@ -459,11 +463,12 @@ test("leads with the chosen four in order and opens the rest from small cards in
     // 図解の作品の小さなカードは、一言ではなく何のツールかを出す
     assert.match(library.split('data-slug="team-memory"')[1].split("</a>")[0], /チームの記憶としてそろえます|one team memory|一份团队记忆/);
     assert.doesNotMatch(home, /AI News Bot|l-homepage/i);
-    assert.ok(home.includes(`href="/${prefix}library/#project-resident-portal" data-id="S-01.E-12"`));
+    assert.ok(home.includes(`href="/${prefix}library/#project-l-lmap" data-id="S-01.E-12"`));
     assert.doesNotMatch(library, /l-homepage/i);
     assert.match(await readFile(join(dir, "library/l-homepage/index.html"), "utf8"), /L-homepage/);
     assert.deepEqual((await readdir(join(dir, "library"))).sort(), [...slugs, "fixture", "index.html"].sort());
     for (const [slug, live, source, figures] of [
+      ["l-kabu", "https://luolifan-chuo.github.io/market-atlas-demo/", "market-atlas-demo", 4],
       ["l-iving", "https://luolifan-chuo.github.io/mello-home/", "mello-home", 4],
       ["l-lmap", "https://luolifan-chuo.github.io/model-atlas/", "model-atlas", 3],
       ["l-github-trending-ja", "https://github-trending-preview.a72228937.workers.dev/", "L-github-trending-ja", 2],
@@ -475,6 +480,6 @@ test("leads with the chosen four in order and opens the rest from small cards in
   }
   const file = join(root, "src/content/projects/ai-news-bot/index.md");
   await writeFile(file, (await readFile(file, "utf8")).split("# zh")[0]);
-  const result = await inspectContent(root, "2026-12-26");
+  const result = await inspectContent(root, "2026-12-29");
   assert.deepEqual(result.diagnostics.map(({ field }) => field), ["body.zh"]);
 });
